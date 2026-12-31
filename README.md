@@ -12,6 +12,10 @@ picks key figures, and publishes them to a website.
 Zotero Inbox -> GitHub Actions (Mon-Fri) -> Claude -> data/papers.json -> docs/ (GitHub Pages)
 ```
 
+For the full text it uses the PDF attached in Zotero, then looks for a free copy on arXiv,
+bioRxiv, medRxiv, PubMed Central (found through PubMed records) and the publisher's page.
+If there is none, the summary is marked "abstract only".
+
 Only papers without a saved summary are sent to Claude. Papers saved over a weekend, or missed
 by a failed run, are picked up by the next run (up to 10 per run).
 

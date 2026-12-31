@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Summarize new papers in a Zotero collection and build a static site in docs/."""
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 from website import build
@@ -117,25 +119,106 @@ def zotero_file(key):
         return None
 
 
+def fetch(url):
+    try:
+        with urllib.request.urlopen(request(url), timeout=30) as r:
+            return r.read()
+    except Exception:
+        return None
+
+
+def same_title(a, b):
+    norm = [re.sub(r"[\W_]+", "", t.lower()) for t in (a, b)]
+    return len(norm[0]) > 20 and norm[0] == norm[1]
+
+
+def europe_pmc(query):
+    """Search Europe PMC, which covers PubMed, PubMed Central and preprint servers."""
+    params = urllib.parse.urlencode({"query": query, "format": "json", "resultType": "core"})
+    found = fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + params)
+    try:
+        return json.loads(found)["resultList"]["result"]
+    except (TypeError, ValueError, KeyError):
+        return []
+
+
+def arxiv_id_by_title(title):
+    params = urllib.parse.urlencode(
+        {"search_query": f'ti:"{re.sub(r"[^\w\s-]", " ", title)}"', "max_results": 5})
+    feed = fetch("https://export.arxiv.org/api/query?" + params)
+    if not feed:
+        return None
+    atom = "{http://www.w3.org/2005/Atom}"
+    for entry in ElementTree.fromstring(feed).iter(atom + "entry"):
+        if same_title(title, entry.findtext(atom + "title", "")):
+            return entry.findtext(atom + "id", "").rsplit("/abs/", 1)[-1]
+    return None
+
+
+def preprint_urls(doi):
+    if doi.startswith(("10.1101/", "10.64898/")):
+        for server in ("biorxiv", "medrxiv"):
+            yield f"https://www.{server}.org/content/{doi}.full.pdf"
+
+
+def pmc_urls(pmcid):
+    # PMC's open data bucket allows automated downloads; article pages often refuse them.
+    yield f"https://pmc-oa-opendata.s3.amazonaws.com/{pmcid}.1/{pmcid}.1.pdf"
+    yield f"https://europepmc.org/articles/{pmcid}?pdf=render"
+
+
+def publisher_pdf(url):
+    """The PDF link that journal pages advertise to indexers such as Google Scholar."""
+    if not url.startswith("https://"):
+        return None
+    page = fetch(url) or b""
+    found = re.search(rb'<meta[^>]+name="citation_pdf_url"[^>]+content="([^"]+)"', page)
+    return html.unescape(found.group(1).decode(errors="ignore")) if found else None
+
+
 def open_access_urls(item):
-    url, doi = item.get("url", ""), item.get("DOI", "")
-    arxiv = re.search(r"arxiv\.org/(?:abs|pdf)/([\w.\-/]+?)(?:\.pdf)?$", url)
+    """Yield places that may hold a free PDF, most direct first."""
+    url, doi = item.get("url") or "", item.get("DOI") or ""
+    title, extra = item.get("title") or "", item.get("extra") or ""
+    ids = " ".join((url, doi, extra, item.get("archiveID") or ""))
+
+    arxiv = re.search(r"arxiv(?:\.org/(?:abs|pdf)/|[.:]\s*)(\d{4}\.\d{4,5}(?:v\d+)?)", ids, re.I)
     if arxiv:
         yield f"https://arxiv.org/pdf/{arxiv.group(1)}"
-    if doi.startswith(("10.1101/", "10.64898/")):
-        yield f"https://www.biorxiv.org/content/{doi}.full.pdf"
+    yield from preprint_urls(doi)
     if url.lower().endswith(".pdf"):
         yield url
+
+    pmcid = re.search(r"PMC\d+", ids)
+    pmid = re.search(r"PMID:\s*(\d+)|pubmed[^ ]*?/(\d+)", ids, re.I)
+    if pmcid:
+        yield from pmc_urls(pmcid.group(0))
     if doi:
-        query = urllib.parse.urlencode({"query": f'DOI:"{doi}"', "format": "json"})
-        try:
-            found = request("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + query)
-            with urllib.request.urlopen(found, timeout=30) as r:
-                for hit in json.load(r)["resultList"]["result"]:
-                    if hit.get("pmcid") and hit.get("isOpenAccess") == "Y":
-                        yield f"https://europepmc.org/articles/{hit['pmcid']}?pdf=render"
-        except Exception:
-            pass
+        hits = europe_pmc(f'DOI:"{doi}"')
+    elif pmid:
+        hits = europe_pmc(f"EXT_ID:{pmid.group(1) or pmid.group(2)} AND SRC:MED")
+    else:
+        hits = []
+    if not hits and title:
+        hits = europe_pmc('TITLE:"%s"' % title.replace('"', " "))
+        hits = [h for h in hits if same_title(title, h.get("title", ""))]
+    for hit in hits:
+        yield from preprint_urls(hit.get("doi", ""))
+        if hit.get("pmcid"):
+            yield from pmc_urls(hit["pmcid"])
+        for link in (hit.get("fullTextUrlList") or {}).get("fullTextUrl", []):
+            if link.get("documentStyle") == "pdf" and link.get("availabilityCode") in ("OA", "F"):
+                yield link["url"]
+
+    if title and not arxiv:
+        found = arxiv_id_by_title(title)
+        if found:
+            yield f"https://arxiv.org/pdf/{found}"
+
+    landing = url or (f"https://doi.org/{doi}" if doi else "")
+    link = publisher_pdf(landing)
+    if link:
+        yield link
 
 
 def find_pdf(key, item):
