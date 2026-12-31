@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Summarize new papers in a Zotero collection and build a static site in docs/."""
 import datetime as dt
-import html
 import json
 import os
 import re
@@ -13,9 +12,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from website import build
+
+ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-DATA = DOCS / "data.json"
+DATA = ROOT / "data" / "papers.json"
 
 LOCAL = os.environ.get("ZOTERO_LOCAL") == "1"
 BASE = ("http://127.0.0.1:23119/api/users/0" if LOCAL
@@ -248,80 +249,16 @@ def process(entry, profile):
     }
 
 
-E = html.escape
-
-STYLE = """
-:root{color-scheme:light dark}
-body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:1rem}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;vertical-align:top;padding:.6rem;border-bottom:1px solid #8884}
-tbody tr{cursor:pointer}tbody tr:hover{background:#8881}
-.Yes,.Partly,.No{display:inline-block;padding:0 .5rem;border-radius:1rem;color:#fff}
-.Yes{background:#1a7f37}.Partly{background:#9a6700}.No{background:#6e7781}
-img{max-width:100%;background:#fff;border:1px solid #8884}
-.read{opacity:.5}input,select{font:inherit;padding:.3rem}
-@media(max-width:700px){thead{display:none}tr,td{display:block}td{border:0;padding:.15rem}
-tr{border-bottom:1px solid #8884;padding:.6rem 0}}
-"""
-
-
-def page(title, body):
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<meta name="robots" content="noindex,nofollow"><title>{E(title)}</title>'
-            f"<style>{STYLE}</style></head><body>{body}</body></html>")
-
-
-def build(papers):
-    rows = []
-    for p in sorted(papers, key=lambda p: (p["saved"], p["key"]), reverse=True):
-        rows.append(
-            f'<tr data-key="{p["key"]}" data-rel="{p["relevance"]}">'
-            f'<td><a href="papers/{p["key"]}.html" target="_blank">{E(p["title"])}</a>'
-            f'<br><small>{E(p["authors"])}</small></td>'
-            f'<td>{E(p["saved"])}</td><td>{E(p["topic"])}</td>'
-            f'<td><span class="{p["relevance"]}">{p["relevance"]}</span></td>'
-            f'<td>{E(p["use"])}</td>'
-            f'<td><input type="checkbox" aria-label="Read"></td></tr>')
-        figures = "".join(
-            f'<figure><img src="../figures/{f["file"]}" alt="{E(f["label"])}">'
-            f'<figcaption><b>{E(f["label"])}.</b> {E(f["why"])}</figcaption></figure>'
-            for f in p["figures"])
-        link = (f'<p><a href="{E(p["url"])}">Open the paper</a></p>'
-                if p["url"].startswith(("https://", "http://")) else "")
-        basis = "" if p["full_text"] else "<p><b>Based on the abstract only.</b></p>"
-        points = "".join(f"<li>{E(x)}</li>" for x in p["points"])
-        body = (f'<h1>{E(p["title"])}</h1><p>{E(p["authors"])} · {E(p["published"])}</p>{basis}'
-                f'<p><span class="{p["relevance"]}">{p["relevance"]}</span> {E(p["reason"])}</p>'
-                f'<h2>Gist</h2><p>{E(p["gist"])}</p><ul>{points}</ul>'
-                f'<h2>How you can use it</h2><p>{E(p["use"])}</p>{figures}'
-                f'<h2>Limitation</h2><p>{E(p["limitations"])}</p>{link}')
-        (DOCS / "papers" / f'{p["key"]}.html').write_text(page(p["title"], body))
-
-    script = """<script>
-const rows=[...document.querySelectorAll('tbody tr')],q=document.getElementById('q'),f=document.getElementById('f');
-function filter(){rows.forEach(r=>r.hidden=!(r.textContent.toLowerCase().includes(q.value.toLowerCase())&&(!f.value||r.dataset.rel===f.value)))}
-q.oninput=f.onchange=filter;
-rows.forEach(r=>{const box=r.querySelector('input'),k='read-'+r.dataset.key;
-box.checked=localStorage.getItem(k)==='1';r.classList.toggle('read',box.checked);
-box.onchange=()=>{localStorage.setItem(k,box.checked?'1':'0');r.classList.toggle('read',box.checked)};
-r.onclick=e=>{if(!e.target.closest('a,input'))window.open(r.querySelector('a').href,'_blank')}})
-</script>"""
-    body = ('<h1>Paper digest</h1><p><input id="q" placeholder="Search"> <select id="f">'
-            '<option value="">All</option><option>Yes</option><option>Partly</option>'
-            '<option>No</option></select></p><table><thead><tr><th>Paper</th><th>Saved</th>'
-            '<th>Topic</th><th>Relevant?</th><th>How to use it</th><th>Read</th></tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table>{script}')
-    (DOCS / "index.html").write_text(page("Paper digest", body))
-    (DOCS / ".nojekyll").touch()
-
-
 def main():
     profile = os.environ.get("RESEARCH_PROFILE") or (ROOT / "profile.md").read_text()
     for sub in ("papers", "figures"):
         (DOCS / sub).mkdir(parents=True, exist_ok=True)
     papers = json.loads(DATA.read_text()) if DATA.exists() else []
-    seen = {p["key"] for p in papers}
+    if "--build" in sys.argv:  # redraw the pages only: no Zotero, no Claude
+        build(papers, DOCS)
+        return
+    redo = set(os.environ.get("REDO", "").replace(",", " ").split())
+    seen = {p["key"] for p in papers} - redo
 
     matches = [c for c in get_all("/collections") if c["data"]["name"] == COLLECTION]
     if not matches:
@@ -336,13 +273,15 @@ def main():
     for entry in new[:MAX_PAPERS]:
         # Logs of a public repository are public: print keys only, no titles.
         try:
-            papers.append(process(entry, profile))
+            done = process(entry, profile)
+            # Replace only on success, so a failed redo keeps the old summary.
+            papers = [p for p in papers if p["key"] != done["key"]] + [done]
             DATA.write_text(json.dumps(papers, indent=1))
             print(f"done {entry['key']}")
         except Exception as e:
             failed += 1
             print(f"failed {entry['key']}: {type(e).__name__}")
-    build(papers)
+    build(papers, DOCS)
     sys.exit(1 if failed else 0)
 
 
