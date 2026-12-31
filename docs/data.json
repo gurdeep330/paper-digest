@@ -1,0 +1,75 @@
+[
+ {
+  "relevance": "Partly",
+  "reason": "It concerns virtual patients and treatment simulation, but it forecasts outputs of mechanistic simulations rather than predicting real patients' response from baseline omics or clinical data.",
+  "use": "Consider time-series foundation models as a cheap baseline if your engine includes simulated or longitudinal trajectories. The abstract gives no evidence that they work on real patient data, IBD, or baseline-only response prediction.",
+  "topic": "Virtual patient surrogate modelling",
+  "gist": "The authors tested whether three time-series foundation models, without fine-tuning, can predict future trajectories from Quantitative Systems Pharmacology (QSP) simulations. Across five QSP models, they captured some drug-effect patterns and patient-to-patient variability, but performance differed between biological systems.",
+  "points": [
+   "Zero-shot forecasting could reduce the computational cost of large virtual patient simulations.",
+   "The benchmark spans multiple treatment scenarios and virtual patient parameterizations.",
+   "QSP models offer mechanistic simulation, but require expert calibration and are expensive to run at scale."
+  ],
+  "limitations": "Based on the abstract only, which reports no metrics, model names or disease areas, and the evaluation uses simulated rather than patient data.",
+  "key": "DS9FZI5A",
+  "title": "Evaluating Time-Series Foundation Models as Zero-Shot Surrogates for Mechanistic Virtual Patients",
+  "authors": "Mulyadi, Barker, Kuttae et al.",
+  "published": "",
+  "saved": "2026-04-07",
+  "summarized": "2026-12-31",
+  "url": "",
+  "full_text": false,
+  "figures": []
+ },
+ {
+  "relevance": "Partly",
+  "reason": "It offers a cheaper way to use single-cell transcriptomic foundation models, but the abstract reports nothing on IBD or drug response prediction.",
+  "use": "A quantized model could be a lower-cost way to fine-tune on patient transcriptomes and extract gene or cell embeddings as baseline features. This applies most directly to single-cell data, and its value for treatment response would need testing.",
+  "topic": "Efficient single-cell foundation models",
+  "gist": "The authors pretrained successively larger models on about 104 million human single-cell transcriptomes from many tissues and diseases to define how performance scales. They then showed that quantization (storing the model at lower numerical precision) preserves gene and cell embeddings and performance.",
+  "points": [
+   "Larger models pretrained on larger, more diverse data gave more accurate predictions.",
+   "The quantized model matched the full-precision model in both zero-shot and fine-tuned tasks.",
+   "Fine-tuning at the same batch size took 15% of the time and 34% of the memory."
+  ],
+  "limitations": "This summary rests on the abstract alone, which does not name the downstream tasks, compare against simpler baselines, or mention bulk transcriptomics or patient-level prediction.",
+  "key": "8DWHJDMK",
+  "title": "Scaling and quantization of large-scale foundation model enables resource-efficient predictions in network biology",
+  "authors": "Chen, Venkatesh, G\u03ccmez Ortega et al.",
+  "published": "2026-03-27",
+  "saved": "2026-04-11",
+  "summarized": "2026-12-31",
+  "url": "https://www.nature.com/articles/s43588-026-00972-4",
+  "full_text": false,
+  "figures": []
+ },
+ {
+  "relevance": "No",
+  "reason": "It benchmarks forecasting of future values in regularly sampled time series, not prediction of a patient's treatment response from baseline omics, clinical or histology data.",
+  "use": "No direct use for response prediction; at most, borrow its practice of keeping pretraining data separate from test data when benchmarking foundation models.",
+  "topic": "Time series forecasting",
+  "gist": "The authors built GIFT-Eval, a benchmark of 23 datasets across seven domains, plus a non-leaking pretraining set, and compared statistical, deep learning and foundation models. PatchTST, a deep learning model trained per dataset, ranked best overall, closely followed by the large Moirai foundation model.",
+  "points": [
+   "The healthcare data are aggregate-style series such as hospital and COVID death counts, not multi-omic patient records.",
+   "Chronos-Large did best on healthcare, but the authors note that Chronos's original pretraining data partly overlaps the benchmark.",
+   "Data leakage usually improved foundation model scores, especially for longer forecasts, a useful caution for any pretrained-model evaluation.",
+   "Bigger foundation models were not consistently better."
+  ],
+  "limitations": "For this research goal, it does not test treatment response, explanations, omics, histology or sparse, irregular patient follow-up.",
+  "key": "76YRQM3R",
+  "title": "GIFT-Eval: A Benchmark For General Time Series Forecasting Model Evaluation",
+  "authors": "Aksu, Woo, Liu et al.",
+  "published": "2024-11-11",
+  "saved": "2026-04-11",
+  "summarized": "2026-12-31",
+  "url": "http://arxiv.org/abs/2410.10393",
+  "full_text": true,
+  "figures": [
+   {
+    "file": "76YRQM3R-1.png",
+    "label": "Table 6",
+    "why": "Shows model performance by domain, including the healthcare series."
+   }
+  ]
+ }
+]

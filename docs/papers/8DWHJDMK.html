@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Scaling and quantization of large-scale foundation model enables resource-efficient predictions in network biology</title><style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:1rem}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:.6rem;border-bottom:1px solid #8884}
+tbody tr{cursor:pointer}tbody tr:hover{background:#8881}
+.Yes,.Partly,.No{display:inline-block;padding:0 .5rem;border-radius:1rem;color:#fff}
+.Yes{background:#1a7f37}.Partly{background:#9a6700}.No{background:#6e7781}
+img{max-width:100%;background:#fff;border:1px solid #8884}
+.read{opacity:.5}input,select{font:inherit;padding:.3rem}
+@media(max-width:700px){thead{display:none}tr,td{display:block}td{border:0;padding:.15rem}
+tr{border-bottom:1px solid #8884;padding:.6rem 0}}
+</style></head><body><h1>Scaling and quantization of large-scale foundation model enables resource-efficient predictions in network biology</h1><p>Chen, Venkatesh, Gόmez Ortega et al. · 2026-03-27</p><p><b>Based on the abstract only.</b></p><p><span class="Partly">Partly</span> It offers a cheaper way to use single-cell transcriptomic foundation models, but the abstract reports nothing on IBD or drug response prediction.</p><h2>Gist</h2><p>The authors pretrained successively larger models on about 104 million human single-cell transcriptomes from many tissues and diseases to define how performance scales. They then showed that quantization (storing the model at lower numerical precision) preserves gene and cell embeddings and performance.</p><ul><li>Larger models pretrained on larger, more diverse data gave more accurate predictions.</li><li>The quantized model matched the full-precision model in both zero-shot and fine-tuned tasks.</li><li>Fine-tuning at the same batch size took 15% of the time and 34% of the memory.</li></ul><h2>How you can use it</h2><p>A quantized model could be a lower-cost way to fine-tune on patient transcriptomes and extract gene or cell embeddings as baseline features. This applies most directly to single-cell data, and its value for treatment response would need testing.</p><h2>Limitation</h2><p>This summary rests on the abstract alone, which does not name the downstream tasks, compare against simpler baselines, or mention bulk transcriptomics or patient-level prediction.</p><p><a href="https://www.nature.com/articles/s43588-026-00972-4">Open the paper</a></p></body></html>
