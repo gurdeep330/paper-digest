@@ -19,6 +19,12 @@ If there is none, the summary is marked "abstract only".
 Only papers without a saved summary are sent to Claude. Papers saved over a weekend, or missed
 by a failed run, are picked up by the next run (up to 30 per run).
 
+## What each paper page contains
+
+A one-minute summary (gist, how you can use it, main limitation), then a folded **Deep dive**:
+datasets, architecture, technical details, results with each figure explained, and a plan for
+using the paper in your project. The table has a relevance filter and sortable columns.
+
 ## Layout
 
 | Path | Contents |
@@ -43,6 +49,17 @@ by a failed run, are picked up by the next run (up to 30 per run).
 | `ZOTERO_USER_ID` | Numeric user ID shown on the same page |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Output of `claude setup-token` |
 | `RESEARCH_PROFILE` | A few paragraphs on your research; see `profile.example.md` |
+
+## Trying changes locally
+
+```bash
+export DIGEST_OUT=test-output/preview ZOTERO_LOCAL=1   # write elsewhere, read desktop Zotero
+ONLY="KEY" REDO="KEY" python3 src/digest.py             # summarize one paper again
+python3 src/digest.py --build                           # redraw pages from saved data
+cd test-output/preview/docs && python3 -m http.server 8765
+```
+
+`DIGEST_OUT` keeps the published `docs/` and `data/` untouched until you commit.
 
 ## Everyday commands
 
