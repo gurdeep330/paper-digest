@@ -9,7 +9,7 @@ picks key figures, and publishes them to a website.
 ## How it works
 
 ```
-Zotero Inbox -> GitHub Actions (Mon-Fri) -> Claude -> data/papers.json -> docs/ (GitHub Pages)
+Zotero Inbox -> GitHub Actions (Mon-Fri, 01:07 Berlin) -> Claude -> data/papers.json -> docs/ (GitHub Pages)
 ```
 
 For the full text it uses the PDF attached in Zotero, then looks for a free copy on arXiv,

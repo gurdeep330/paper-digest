@@ -12,6 +12,6 @@ Run these from the repository root. Pull first: the workflow commits to `main`.
 - **Abstract only:** check that Zotero file sync is on and has finished, then redo those keys.
 - **Check a run:** `gh run list --workflow digest.yml`, then `gh run view ID --log`.
 - **Change the profile:** edit `profile.md`, then `gh secret set RESEARCH_PROFILE < profile.md`.
-- **Change the schedule:** the `cron` line in `.github/workflows/digest.yml` (times are UTC).
+- **Change the schedule:** the `cron` line in `.github/workflows/digest.yml` (times use its `timezone`).
 - **Change the design:** edit `src/website.py`, run `python3 src/digest.py --build`, commit
   `src/` and `docs/`.

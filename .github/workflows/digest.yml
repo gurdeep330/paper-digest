@@ -2,7 +2,8 @@ name: Morning paper digest
 
 on:
   schedule:
-    - cron: "0 4 * * 1-5" # UTC: 05:00 Berlin in winter, 06:00 in summer
+    - cron: "7 1 * * 1-5" # 01:07 Monday to Friday, just off the busy top of the hour
+      timezone: "Europe/Berlin"
   workflow_dispatch:
     inputs:
       redo:
