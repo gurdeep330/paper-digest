@@ -24,7 +24,7 @@ LOCAL = os.environ.get("ZOTERO_LOCAL") == "1"
 BASE = ("http://127.0.0.1:23119/api/users/0" if LOCAL
         else f"https://api.zotero.org/users/{os.environ.get('ZOTERO_USER_ID', '')}")
 COLLECTION = os.environ.get("COLLECTION") or "Inbox"
-MAX_PAPERS = int(os.environ.get("MAX_PAPERS") or 10)
+MAX_PAPERS = int(os.environ.get("MAX_PAPERS") or 30)
 MAX_PAGES = 25
 MAX_BYTES = 40_000_000
 

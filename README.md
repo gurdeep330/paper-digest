@@ -17,7 +17,7 @@ bioRxiv, medRxiv, PubMed Central (found through PubMed records) and the publishe
 If there is none, the summary is marked "abstract only".
 
 Only papers without a saved summary are sent to Claude. Papers saved over a weekend, or missed
-by a failed run, are picked up by the next run (up to 10 per run).
+by a failed run, are picked up by the next run (up to 30 per run).
 
 ## Layout
 
