@@ -89,5 +89,83 @@
     "why": "It shows zero-shot and fine-tuned cell embedding performance on tissue, cell type and disease classification, full-precision versus quantized."
    }
   ]
+ },
+ {
+  "relevance": "Partly",
+  "reason": "It links H&E to single-cell spatial transcriptomics in ways useful for patient representation, but it does not predict drug response or study IBD.",
+  "use": "You could try SIGMMA as an H&E encoder to derive molecular and niche features from baseline biopsies, then test them against treatment outcomes. Its multiscale niches could also help explain predictions.",
+  "topic": "Histology\u2013spatial transcriptomics alignment",
+  "gist": "SIGMMA aligns H&E images with single-cell spatial transcriptomics at three tissue scales (32, 64 and 128 \u00b5m), drawing on a 141-million-cell, 17-tissue corpus. It beat baselines on held-out sections and was applied to kidney cancer, glioblastoma and a liver disease (primary sclerosing cholangitis).",
+  "points": [
+   "H&E\u2013transcriptomics retrieval was nearly three times better than baselines (mean reciprocal rank 0.17 vs 0.06).",
+   "Gene prediction from H&E improved only slightly over the best baseline (Pearson r 0.185, up 0.009), so absolute accuracy remains low.",
+   "In liver, it found a cytotoxic immune niche not apparent on H&E and later located it from H&E in a held-out section (AUROC 0.80).",
+   "Kidney cancer niche signatures tracked survival but did not identify who benefited from nivolumab (AUC 0.44\u20130.49)."
+  ],
+  "limitations": "Nothing shows that it predicts treatment response, and the liver findings come from only four patients with end-stage disease.",
+  "key": "DIBIDRA2",
+  "title": "Multiscale histopathology informed by spatial transcriptomics enables virtual patient and tissue phenotyping",
+  "authors": "Jeong, Leonardi, Sallese et al.",
+  "published": "2026-12-18",
+  "saved": "2026-12-31",
+  "summarized": "2027-01-01",
+  "url": "http://biorxiv.org/lookup/doi/10.64898/2026.12.17.774243",
+  "full_text": true,
+  "figures": [
+   {
+    "file": "DIBIDRA2-1.png",
+    "label": "Figure 1",
+    "why": "Shows the multiscale architecture and what the model can do from H&E alone."
+   },
+   {
+    "file": "DIBIDRA2-2.png",
+    "label": "Figure 2",
+    "why": "Benchmarks retrieval, gene prediction and niche prediction against existing models."
+   },
+   {
+    "file": "DIBIDRA2-3.png",
+    "label": "Figure 4",
+    "why": "Shows how H&E-predicted gene expression can be transferred to an external cohort to stratify patients."
+   }
+  ]
+ },
+ {
+  "relevance": "Partly",
+  "reason": "It offers a traceable way to link multimodal patient data to a biomedical knowledge graph, but it does not predict drug response or study IBD.",
+  "use": "You could borrow the design of separate patient and knowledge layers, with removable links, to explain predictions and test which evidence matters. Its value for predicting treatment response is untested.",
+  "topic": "Patient knowledge graphs",
+  "gist": "The authors linked patient observations to the PrimeKG biomedical graph in intensive-care (MIMIC-IV) and Alzheimer's (ADNI) data, then had language models answer questions such as whether a drug is contraindicated. Patient data plus graph facts helped far more together than alone, but adding the graph did not improve ICU mortality prediction.",
+  "points": [
+   "Each modality is converted into typed, source-tracked findings rather than a fused embedding, so predictions can be traced and pieces removed.",
+   "Retrieving only question-relevant subgraphs reached AUROC 0.731 with 6.8 times fewer tokens than the best generic method (0.712).",
+   "For ICU mortality, a trained graph neural network (AUROC 0.804) beat the zero-shot language model (0.733); laboratory values mattered most.",
+   "Removing the key graph relation erased the ranking gain, a useful test of whether an explanation's evidence is actually being used."
+  ],
+  "limitations": "The main questions are built from PrimeKG relations, so success shows fact-matching rather than clinical correctness, and the authors found some of those relations contradict standard practice.",
+  "key": "8CRMKY5B",
+  "title": "Aligning Multimodal Patient Evidence with Biomedical Knowledge Graphs for Clinical LLMs",
+  "authors": "Du, Khan, Zhang et al.",
+  "published": "2026-10-06T02:44:46Z",
+  "saved": "2026-12-31",
+  "summarized": "2027-01-01",
+  "url": "https://arxiv.org/abs/2610.06685",
+  "full_text": true,
+  "figures": [
+   {
+    "file": "8CRMKY5B-1.png",
+    "label": "Figure 2",
+    "why": "Shows the full pipeline from multimodal records through concept alignment and retrieval to the model."
+   },
+   {
+    "file": "8CRMKY5B-2.png",
+    "label": "Table 5",
+    "why": "Shows which data types matter for outcome prediction, and that the knowledge graph added nothing there."
+   },
+   {
+    "file": "8CRMKY5B-3.png",
+    "label": "Table 2",
+    "why": "Gives the main result separating the effects of patient data, graph knowledge and their combination."
+   }
+  ]
  }
 ]
