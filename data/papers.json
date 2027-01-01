@@ -328,166 +328,208 @@
  },
  {
   "relevance": "No",
-  "reason": "This benchmarks forecasting of future values in regularly sampled numeric time series, and includes no patient-level omics, treatments, response prediction or explanation methods.",
+  "reason": "This benchmarks forecasting of future values in regularly sampled series (energy, traffic, finance, weather and similar), with no omics, histology, patient-level clinical data or treatment-response task.",
+  "use": "It offers no data or model for predicting drug response from pre-treatment patient data. Only its evaluation habits carry over: a non-leaking pretraining split, scores relative to a naive baseline, and rank aggregation across many task configurations.",
   "topic": "Time series forecasting benchmark",
-  "gist": "The authors built GIFT-Eval (23 datasets, about 144,000 series, 177 million points) plus a separate pretraining corpus, and compared statistical, deep learning and foundation forecasters across 97 dataset\u2013frequency\u2013horizon configurations. PatchTST, trained separately on each dataset, ranked best overall, closely followed by Moirai-Large retrained on the benchmark's non-leaking pretraining data.",
+  "gist": "GIFT-Eval assembles 23 datasets (about 144,000 series, 177 million points, 97 dataset-frequency-horizon configurations) plus a non-leaking pretraining corpus, and compares statistical, deep learning and foundation forecasters. Averaged over all configurations PatchTST, a model trained per dataset, ranks first and Moirai-Large second, with the winner changing by horizon, frequency and domain.",
   "points": [
-   "Overall average rank (lower is better): PatchTST 5.72, Moirai-Large 5.99, iTransformer 6.37, TFT 6.76, Seasonal Naive 16.64.",
-   "CRPS relative to Seasonal Naive: PatchTST 0.563, Moirai-Large 0.593, TFT 0.596.",
-   "PatchTST led medium-horizon forecasts on all three scores (MAPE 0.903, CRPS 0.519, rank 4.00); Moirai-Large had the best short-horizon rank (5.40).",
-   "Pretraining corpus: 88 datasets, about 4.5 million series and 230 billion points (the introduction says 240 billion)."
+   "Overall normalised CRPS (lower is better, Seasonal Naive = 1): PatchTST 0.563 (mean rank 5.72), Moirai-Large 0.593 (5.99), TFT 0.596 (6.76).",
+   "Long horizons: PatchTST CRPS 0.437 against 0.621 for Chronos-Large and 0.654 for TimesFM.",
+   "Healthcare subset (1,036 series: Hospital, COVID deaths, US births): Chronos-Large is best, CRPS 0.531.",
+   "Pretraining on test data can inflate scores: on Loop Seattle 5-minute, medium horizon, Moirai-Large CRPS is 0.31 with leakage and 0.65 without."
   ],
-  "use": "Not useful for predicting drug response from pre-treatment data. Only its evaluation habits (leakage-free pretraining data, scores relative to a naive baseline, average rank across tasks) are worth borrowing.",
-  "limitations": "The benchmark has no patient-level, omics or intervention data, and its healthcare slice is under 1% of series. Comparisons are uneven (deep models tuned per dataset, foundation models zero-shot, partial leakage for TimesFM and Chronos, truncated or substituted statistical runs), and some aggregates are distorted by extreme errors.",
   "datasets": [
    {
     "name": "GIFT-Eval train/test",
-    "contents": "Numeric time series: 15 univariate and 8 multivariate datasets over seven domains (economics/finance, energy, healthcare, nature, sales, transport, web/cloud operations) and 10 frequencies",
-    "size": "23 datasets, 144,246 series, 157,981,412 observations in the test statistics tables (the text states 177 million data points)",
-    "role": "Training (first 90% of each series), validation (last training window), testing (final 10%)",
-    "access": "Public (GitHub: SalesforceAIResearch/gift-eval)"
+    "contents": "23 datasets (15 univariate, 8 multivariate) in 7 domains and 10 frequencies, stored in Arrow format",
+    "size": "144,246 series; 157,981,412 observations in Tables 3-5 (text says 177 million); 97 configurations",
+    "role": "Training of deep models (first 90% of each series), validation (last training window), test (final 10%)",
+    "access": "Public (github.com/SalesforceAIResearch/gift-eval)"
    },
    {
-    "name": "GIFT-Eval pretraining set (built from LOTSA)",
-    "contents": "71 univariate and 17 multivariate datasets, seven domains, 13 frequencies",
-    "size": "About 4.5 million series, 230 billion data points",
-    "role": "Leakage-free pretraining (used to retrain Moirai)",
+    "name": "GIFT-Eval pretraining set",
+    "contents": "71 univariate and 17 multivariate datasets built from LOTSA, minus sets moved to evaluation",
+    "size": "About 4.5 million series, 13 frequencies, about 230 billion points (introduction says 240 billion)",
+    "role": "Leak-free pretraining of foundation models (used to retrain Moirai)",
     "access": "Public (same repository)"
    },
    {
-    "name": "Healthcare test subset (Monash: Hospital, COVID Deaths, US Births)",
-    "contents": "Monthly hospital series, daily COVID death series, and US births at daily, weekly and monthly frequency",
-    "size": "1,036 series, 129,408 observations",
-    "role": "Train/test, short horizon",
-    "access": "Public (via the benchmark; source: Monash archive)"
+    "name": "Healthcare test subset: Hospital, COVID Deaths, US Births",
+    "contents": "Monthly, daily and weekly series from the Monash archive; no patient-level clinical data described",
+    "size": "1,036 series, 129,408 observations (Hospital 767, COVID Deaths 266, US Births 3)",
+    "role": "Test domain",
+    "access": "Public"
    },
    {
-    "name": "Healthcare pretraining subset (CDC Fluview ILINet, CDC Fluview WHO NREVSS, Project Tycho)",
-    "contents": "Weekly surveillance time series",
+    "name": "Healthcare pretraining sets: CDC Fluview ILINet, CDC Fluview WHO NREVSS, Project Tycho",
+    "contents": "Weekly series collected via LOTSA",
     "size": "75, 74 and 1,258 series; 63,903, 41,760 and 1,377,707 observations",
     "role": "Pretraining",
-    "access": "Public (via the LOTSA-derived pretraining set)"
+    "access": "Public"
+   },
+   {
+    "name": "Econ/Fin: M4 (yearly to hourly)",
+    "contents": "Univariate series from the Monash archive",
+    "size": "99,974 series, 25,266,415 observations",
+    "role": "Train/test domain",
+    "access": "Public"
+   },
+   {
+    "name": "Energy: ETT1, ETT2, Electricity, Solar",
+    "contents": "Transformer temperature (7 variates), consumption of 370 clients, solar plant output",
+    "size": "2,036 series, 74,119,755 observations",
+    "role": "Train/test domain",
+    "access": "Public"
+   },
+   {
+    "name": "Web/CloudOps: BizITObs, Bitbrains",
+    "contents": "Multivariate business and IT observability and datacentre workload series",
+    "size": "3,524 series, 16,610,251 observations",
+    "role": "Train/test domain",
+    "access": "Public"
+   },
+   {
+    "name": "Transport: Loop Seattle, SZ-Taxi, M_DENSE",
+    "contents": "Urban traffic series from LibCity",
+    "size": "1,341 series, 38,028,955 observations",
+    "role": "Train/test domain",
+    "access": "Public"
+   },
+   {
+    "name": "Nature: Jena Weather, Saugeen, Temperature Rain, KDD Cup 2018",
+    "contents": "Weather and environmental series; Jena Weather has 21 variates",
+    "size": "32,618 series, 3,154,921 observations",
+    "role": "Train/test domain",
+    "access": "Public"
+   },
+   {
+    "name": "Sales: Restaurant, Hierarchical Sales, Car Parts",
+    "contents": "Visitor and sales count series",
+    "size": "3,717 series, 671,707 observations",
+    "role": "Train/test domain",
+    "access": "Public"
    }
   ],
   "architecture": {
-   "overview": "The paper proposes a benchmark, not a new model. It assembles diverse forecasting datasets, describes them with six statistical features, runs statistical, per-dataset deep learning and zero-shot foundation models, and aggregates errors by domain, horizon, frequency and number of variates.",
+   "overview": "The paper proposes no model; it is a benchmark and comparison study. Forecasters predict the distribution of future values from past values (and covariates where supported), and are scored on held-out final windows across 97 dataset-frequency-horizon configurations.",
    "steps": [
     {
      "name": "Curate data",
-     "detail": "Assemble 23 train/test datasets and a separate LOTSA-derived pretraining corpus that excludes them."
+     "detail": "Assemble 23 train/test datasets from open sources, plus a separate pretraining corpus that does not overlap them."
     },
     {
-     "name": "Characterise series",
-     "detail": "Compute trend, seasonal strength, spectral entropy, Hurst exponent, stability and lumpiness on the latest 500 points of each series."
+     "name": "Characterise",
+     "detail": "Compute trend, seasonal strength, entropy, Hurst exponent, stability and lumpiness on the latest 500 points of each series."
     },
     {
      "name": "Define tasks",
-     "detail": "Set short horizons, plus medium (10x) and long (15x) horizons for some datasets, giving 97 dataset\u2013frequency\u2013length configurations."
+     "detail": "Keep established horizons (e.g. M4) and otherwise set short, medium and long horizons, the latter two 10 and 15 times the short one."
     },
     {
      "name": "Split",
-     "detail": "Hold out the final 10% of each series and evaluate with non-overlapping rolling windows."
+     "detail": "Reserve the final 10% of each series for non-overlapping rolling test windows, with the last training window used for validation."
     },
     {
      "name": "Run models",
-     "detail": "Fit statistical models, train tuned deep learning models per dataset, and apply foundation models zero-shot."
+     "detail": "Fit statistical models per series, train and tune deep models per configuration, and run foundation models zero-shot."
     },
     {
-     "name": "Score and aggregate",
-     "detail": "Compute MAPE and CRPS relative to Seasonal Naive, and average each model's CRPS-based rank over configurations."
+     "name": "Score",
+     "detail": "Compute MAPE and CRPS normalised to Seasonal Naive, and rank models by CRPS in each configuration."
+    },
+    {
+     "name": "Aggregate",
+     "detail": "Report results by domain, horizon, frequency, number of variates and overall."
     }
    ],
-   "training": "Deep learning baselines: 15 hyperparameter trials per model per configuration, batch size 128, 100 batches per epoch, 50 epochs, with loss and optimizer from each original implementation, on eight NVIDIA A100 GPUs. Moirai was pretrained on the benchmark's pretraining split; other foundation models used public checkpoints."
+   "training": "Deep models (DeepAR, TFT, TiDE, N-BEATS, PatchTST, DLinear, Crossformer, iTransformer) get 15 hyperparameter trials per configuration, with batch size 128, 100 batches per epoch and 50 epochs; losses and optimisers follow the original implementations. Foundation models (TimesFM, Chronos, Moirai, VisionTS) are evaluated zero-shot, and Moirai was pretrained on the leak-free corpus. Statistical baselines are Naive, Seasonal Naive, Auto_ARIMA, Auto_ETS and Auto_Theta. No foundation model fine-tuning procedure is described."
   },
   "technical": [
    {
-    "aspect": "Baselines",
-    "detail": "Statistical: Naive, Seasonal Naive, Auto_ARIMA, Auto_ETS, Auto_Theta. Deep learning: DeepAR, TFT, TiDE, N-BEATS, PatchTST, DLinear, Crossformer, iTransformer. Foundation: TimesFM, Chronos, Moirai, VisionTS (the paper counts 17 baselines)."
+    "aspect": "Splits and leakage",
+    "detail": "Final 10% of each series is test, using non-overlapping rolling windows; the last training window is validation. TimesFM, Chronos and the released Moirai weights partially overlap the test data. Section 4 says Moirai was retrained on the leak-free corpus, but Appendix A cites the public moirai-1.1-R checkpoints."
    },
    {
     "aspect": "Metrics",
-    "detail": "Median MAPE for point forecasts and CRPS (mean weighted quantile loss) for probabilistic forecasts, both normalised to Seasonal Naive. Rank is the average CRPS rank over 97 configurations."
+    "detail": "Median MAPE for point forecasts and CRPS (approximated by mean weighted quantile loss) for probabilistic forecasts, both normalised to Seasonal Naive. Rank is the average CRPS rank over 97 configurations. No confidence intervals or significance tests are reported."
    },
    {
-    "aspect": "Splits and leakage",
-    "detail": "Last 10% of each series for test; last training window for validation. The pretraining corpus is separate from test data, but public TimesFM, Chronos and Moirai pretraining data partly overlap it; only Moirai was retrained."
-   },
-   {
-    "aspect": "Hyperparameter search",
-    "detail": "Ray and Optuna, 15 trials per deep model per configuration; weight decay 1e-8 to 1e-2; learning rate mostly 1e-5 to 1e-1."
+    "aspect": "Deep model search",
+    "detail": "Ray and Optuna; ranges include learning rate 1e-5 to 1e-1 (Crossformer to 5e-3), weight decay 1e-8 to 1e-2, and d_model 128/256/512 for PatchTST and iTransformer. Models without probabilistic output are scored as one-sample forecasts."
    },
    {
     "aspect": "Foundation model settings",
-    "detail": "Moirai context searched over 1000\u20138000, patch size 8\u201364 by frequency; Chronos 20 samples; TimesFM 1.0-200m with context 512; VisionTS context 2000."
+    "detail": "Moirai: context searched over 1000/2000/4000/8000, patch size 8 to 64 by frequency. Chronos: 20 samples. TimesFM 1.0 200M: context 512, input patch 32, output patch 128, 20 layers, dimension 1280. VisionTS: context 2000, norm and alignment constants 0.4."
    },
    {
-    "aspect": "Statistical model handling",
-    "detail": "Run on 96 CPU cores with a one-day limit per dataset; histories truncated to 1000 points; timed-out runs replaced by Seasonal Naive results."
+    "aspect": "Statistical baselines",
+    "detail": "statsforecast on a 96-core CPU server; series truncated to 1000 points; one-day limit per dataset, with Seasonal Naive substituted on timeout."
    },
    {
-    "aspect": "Probabilistic outputs",
-    "detail": "Where a deep model could not produce probabilistic forecasts directly, its point forecast was treated as a single sample."
+    "aspect": "Hardware",
+    "detail": "Eight NVIDIA A100 GPUs for all experiments."
    },
    {
     "aspect": "Availability",
-    "detail": "Code, data and leaderboard at github.com/SalesforceAIResearch/gift-eval; licence not reported."
+    "detail": "Code, data and leaderboard at github.com/SalesforceAIResearch/gift-eval; foundation model weights on Hugging Face. Licence: Not reported."
    }
   ],
   "sections": [
    {
-    "heading": "The gap: no broad, leakage-free test for forecasting foundation models",
-    "text": "Time series foundation models claim zero-shot forecasting across tasks, but the authors argue they have been tested on narrow benchmarks (for example long-horizon or univariate only) with inconsistent pretraining and test splits. GIFT-Eval is meant to supply both a diverse test suite and a matching pretraining corpus that does not overlap it. Among the compared benchmarks (Monash, TFB, LTSF, BasicTS+), it is the only one listed with pretraining data, foundation model evaluation and probabilistic forecasting. The test side has 23 datasets, seven domains, 10 frequencies, univariate and multivariate series, and short to long horizons. Everything is a regularly sampled numeric series, and the task is to predict its future values from its past, optionally with covariates. No classification or outcome prediction is involved.",
+    "heading": "The gap: no shared, leak-free forecasting benchmark",
+    "text": "Time series foundation models claim zero-shot forecasting across domains, but the authors argue they are tested on narrow suites such as long-horizon benchmarks or the univariate Monash archive. Pretraining and test splits also differ between models, which complicates comparison and risks leakage.\n\nGIFT-Eval is compared with Monash, TFB, LTSF and BasicTS+. According to Table 1 it is the only one of these that ships pretraining data, evaluates foundation models and supports probabilistic forecasting. It covers 7 domains, frequencies from seconds to years, univariate and multivariate inputs, and both short and long horizons. The evaluation part has 23 datasets; the pretraining part has 88 datasets with about 230 billion points.\n\nThe forecasting task is to model the distribution of the next h values given a context of past target values and covariates. This is a different problem from predicting a clinical outcome from a single pre-treatment snapshot: every series here is regularly sampled, and the target is the same variable's own future.",
     "figures": [
      1
     ]
    },
    {
-    "heading": "The test data differ widely in statistical behaviour",
-    "text": "Six features were computed per series using the tsfeatures library: trend, seasonal strength, spectral entropy, Hurst exponent, stability and lumpiness. Web/CloudOps, Sales and Nature show high lumpiness (1.47, 1.54 and 1.09). Transport has the highest entropy (0.63) and lowest trend (0.47). Healthcare has the highest Hurst exponent (0.93) and lowest lumpiness (0.07). Multivariate datasets are lumpier than univariate ones (0.99 against 0.46), while univariate ones are more seasonal (0.55 against 0.38). The authors use this to argue that the benchmark spans varied behaviour and to interpret where model families struggle. The healthcare portion is small: 1,036 of 144,246 series.",
+    "heading": "The test data differ widely in trend, persistence and volatility",
+    "text": "To show diversity, the authors compute six statistical features with the tsfeatures library on the most recent 500 points of each series: trend, seasonal strength, spectral entropy, Hurst exponent, stability (variance of window means) and lumpiness (variance of window variances).\n\nMultivariate data are more lumpy than univariate data (0.99 against 0.46) and less seasonal (0.38 against 0.55). Short-horizon tasks show stronger trend (0.73) and Hurst values (0.84) than long-horizon tasks (0.66 and 0.77). Across domains, Web/CloudOps and Sales are very lumpy (1.47 and 1.54), Transport has the highest entropy (0.63) and lowest trend (0.47), and Healthcare has the highest Hurst exponent (0.93) and lowest lumpiness (0.07).\n\nSeries counts are very uneven: Econ/Fin contributes 99,974 of 144,246 series, Healthcare only 1,036. The authors average ranks over configurations to avoid any single dataset skewing the comparison.",
     "figures": [
      2
     ]
    },
    {
-    "heading": "Overall, a per-dataset PatchTST narrowly beats retrained Moirai-Large",
-    "text": "Across all 97 configurations, PatchTST scores best on MAPE (0.860), CRPS (0.563) and average rank (5.72), each relative score being against Seasonal Naive. Moirai-Large follows (0.864, 0.593, 5.99). Then come iTransformer (rank 6.37) and TFT (6.76, CRPS 0.596). Chronos-Large ranks 8.31, TimesFM 8.55 and VisionTS 12.75. Counting first and second places gives a different picture: Moirai-Large appears most often (24), and Crossformer wins most configurations outright (16), although Crossformer's aggregate errors are very large in the appendix, with overall MAPE 3.05e9. The authors conclude PatchTST is the more reliable generalist. They also find that larger foundation models are not consistently better.",
-    "figures": [
-     3
-    ]
-   },
-   {
-    "heading": "Horizon length changes which family wins",
-    "text": "For short horizons, foundation models do well: Chronos-Base has the best MAPE (0.750), Chronos-Large the best CRPS (0.586) and Moirai-Large the best rank (5.40). At medium horizons PatchTST leads all three (0.903, 0.519, 4.00). At long horizons PatchTST leads CRPS (0.437) and rank (4.43), while Moirai-Small has the best MAPE (0.919). TimesFM and Chronos degrade at longer horizons; their long-horizon ranks are 11.29 and 10.71\u201311.86. The authors attribute this to error accumulating in recursive multi-step decoding. By frequency, Auto_Theta dominates 10-second data, deep models are strong at minute and hourly scales, and foundation models mostly lead from daily to yearly.",
-    "figures": [
-     4
-    ]
-   },
-   {
-    "heading": "Domain and variate count matter, so no single model wins everywhere",
-    "text": "Foundation models lead most domains. In healthcare, Chronos-Large is best on all three scores (MAPE 0.662, CRPS 0.531, rank 4.20). In Web/CloudOps, PatchTST leads (0.602, 0.518, 3.95), and in Transport the best scores go to deep models, including TFT with rank 4.80. On multivariate data PatchTST is best (CRPS 0.527, rank 5.02) and iTransformer second by rank (5.19); Moirai is the only evaluated foundation model that handles multivariate input. On univariate data Moirai-Large leads CRPS (0.566) and rank (5.44). The authors suggest that gaps in foundation-model pretraining data may explain weak domains, but they do not test this.",
+    "heading": "Overall, a per-dataset PatchTST edges out the largest foundation model",
+    "text": "Across all 97 configurations, PatchTST is best on normalised MAPE (0.860), CRPS (0.563) and mean rank (5.72). Moirai-Large follows with 0.864, 0.593 and 5.99. TFT reaches CRPS 0.596, iTransformer 0.626, Chronos-Large 0.629 and TimesFM 0.683. Auto_ARIMA scores 0.811, and Seasonal Naive is 1.0 by definition.\n\nCounting wins gives a different picture. Crossformer is best most often (16 configurations), yet its averaged errors are very large in the all-model tables (CRPS 16.5), which points to severe failures on some tasks. Moirai-Large appears in the top two most often (24 times). The authors conclude that PatchTST is the more reliable generalist, while Moirai-Large does better on particular cases.\n\nLarger foundation models are not consistently better. The authors find that size scaling holds only in the Energy domain, or for univariate forecasting judged by rank. In multivariate settings PatchTST and iTransformer lead; in univariate settings Moirai-Large has the best CRPS (0.566) and rank (5.44).",
     "figures": [
      5
     ]
    },
    {
-    "heading": "Failure cases and leakage show the caveats",
-    "text": "Sample forecasts show irregular business-observability series defeating most models, with PatchTST closest on some spikes. Chronos degrades as the horizon lengthens, VisionTS finds peaks but shifts their timing, and on ten-minute solar data Moirai and Chronos miss regular structure that deep models partly capture. The authors also compare the original public Moirai, whose training data overlap the benchmark, with their retrained version. They report that leakage improves performance in most affected cases, more so at longer horizons, and read this as memorisation. The detailed leakage table (Table 23) was not in the text reviewed here. Because public Chronos and TimesFM also have partial overlap, their scores may be optimistic.",
+    "heading": "Winners change with horizon and frequency",
+    "text": "At short horizons, foundation models do well: Chronos-Large has the best CRPS (0.586) and Moirai-Large the best mean rank (5.40), against 0.628 and 6.87 for PatchTST. At long horizons the order reverses. PatchTST reaches CRPS 0.437 (rank 4.43) and TFT 0.453, while Chronos-Large reaches only 0.621 (rank 11.05) and TimesFM 0.654 (rank 11.29). The authors attribute this to error accumulating in recursive multi-step decoding by the decoder-only models.\n\nBy frequency, the statistical Auto_Theta model wins on 10-second data (CRPS 0.450). Deep models such as TFT, iTransformer and PatchTST are strong on minute-level and hourly data. Foundation models generally lead from daily to yearly data, although Auto_ARIMA has the best MAPE in the monthly results.\n\nThe practical lesson is that a single average hides large differences between regimes, and simple statistical baselines still win some of them.",
+    "figures": [
+     4
+    ]
+   },
+   {
+    "heading": "By domain, no family wins everywhere",
+    "text": "Foundation models lead in most domains, but not in Web/CloudOps or Transport, which the authors link to high lumpiness and high entropy respectively. PatchTST has the best Web/CloudOps results (CRPS 0.518, rank 3.95), and TFT has the best Transport rank (4.80). The authors suggest the foundation models' pretraining data may fall short in these areas.\n\nIn Healthcare, Chronos-Large is best (MAPE 0.662, CRPS 0.531, rank 4.20), ahead of Auto_ARIMA (CRPS 0.631), PatchTST (0.679) and Moirai-Large (0.686). These healthcare series are Hospital, COVID Deaths and US Births, so the ranking says nothing about forecasting an individual patient's labs or omics.\n\nQualitative plots show the failure modes: Chronos degrades as the horizon lengthens, VisionTS captures spikes but shifts their timing, Moirai gives smooth conservative forecasts, and N-BEATS or DeepAR sometimes flatten out.",
+    "figures": [
+     3
+    ]
+   },
+   {
+    "heading": "Pretraining overlap can flatter foundation models",
+    "text": "Appendix F.2 compares released Moirai checkpoints, whose training data overlap several test datasets, with Moirai retrained on the leak-free corpus. In most cases leakage improves scores, and more so at longer horizons. For Moirai-Large on Loop Seattle 5-minute data, medium-horizon CRPS is 0.31 with leakage against 0.65 without, and long-horizon 0.36 against 0.59. On M_DENSE hourly, long-horizon MAPE is 0.49 against 1.69.\n\nThe effect is not universal. For example, Moirai-Base on M_DENSE daily is better without the overlap (CRPS 0.27 against 0.35), and many short-horizon differences are very small.\n\nTimesFM and Chronos also have partial overlap and were not retrained, so their positions in the main tables may be optimistic. The general point applies to any pretrained encoder: check whether the evaluation cohort, or close copies of it, was in pretraining.",
     "figures": [
      6
     ]
    }
   ],
   "application": {
-   "fit": "It does not map onto predicting treatment response from baseline data: the models need a history of the same variable and output its future values, whereas a baseline-only patient usually offers a single high-dimensional snapshot and the target is a treatment outcome. Only the benchmarking design transfers.",
+   "fit": "The data and task do not map to predicting treatment response from baseline patient data: there is no intervention, outcome label, omics, histology or explanation method. Only the evaluation design transfers, and time series models would matter only if there were dense, regular pre-treatment measurements per patient.",
    "steps": [
-    "Before comparing omics or histology foundation models on IBD response, list their pretraining cohorts and remove or flag any overlap with your test patients.",
-    "Report each model relative to a simple baseline, such as a clinical-variables-only classifier, and average ranks across drugs and cohorts alongside the raw metrics.",
-    "Include per-task trained simple models next to pretrained ones, since here a per-dataset PatchTST edged out the best foundation model.",
-    "Break results down by pre-specified strata (drug, cohort, data modality available) rather than relying on one pooled score."
+    "Before using any pretrained omics or histology encoder, check whether your evaluation cohorts or public copies of them were in its pretraining data.",
+    "Fix a simple reference (for example a clinical and lab-only model) and report every model's score relative to it, as the paper does with Seasonal Naive.",
+    "Report results by stratum (drug, cohort, modality availability) and average per-stratum ranks, so one large cohort does not dominate; add confidence intervals, which the paper lacks.",
+    "Only if some patients have long, regular pre-treatment lab series (a suggestion not tested in the paper), compare zero-shot Chronos or Moirai features with simple summaries such as last value and slope."
    ],
-   "needs": "Only the evaluation ideas are needed, so no data, compute or checkpoints from the paper. Its code and datasets are public on GitHub (licence not reported) but contain no IBD or patient-level treatment data.",
-   "mismatch": "Forecasting numeric series against classifying response; long regular histories against sparse, irregular or single-visit clinical sampling; population-level healthcare series against multi-omics, EHR and histology for individual patients. There is no treatment variable, outcome label or rationale for predictions."
+   "needs": "The GIFT-Eval code and data are public on GitHub and foundation model weights are on Hugging Face; the licence is not reported. The paper's experiments used eight A100 GPUs. None of this is needed to adopt the evaluation practices.",
+   "mismatch": "The paper forecasts the future of regularly sampled numeric series from largely industrial, economic and environmental sources. Baseline response prediction is a supervised, high-dimensional, multimodal problem with few and irregular time points per patient and missing modalities, so the model rankings should not be expected to carry over."
   },
+  "limitations": "For this purpose the main weakness is scope: no patient-level, omics or imaging data, and no classification or treatment-effect task. As a benchmark, it reports no uncertainty estimates, TimesFM and Chronos retain partial test-data leakage, and the paper is unclear on whether the main Moirai results use retrained or released weights.",
   "key": "76YRQM3R",
   "title": "GIFT-Eval: A Benchmark For General Time Series Forecasting Model Evaluation",
   "authors": "Aksu, Woo, Liu et al.",
@@ -502,260 +544,256 @@
     "n": 1,
     "file": "76YRQM3R-1.png",
     "label": "Table 1",
-    "why": "Shows how GIFT-Eval differs from earlier forecasting benchmarks.",
-    "reading": "This is Table 1: each row is a forecasting benchmark, with GIFT-Eval (this paper) last. The columns are grouped into data (frequency range, number of domains, pretraining data), task (univariate or multivariate, short or long horizon) and evaluation (statistical, deep learning (DL) or foundation models (FM), and probabilistic forecasting).",
-    "takeaway": "GIFT-Eval is the only listed benchmark that provides pretraining data, evaluates foundation models and scores probabilistic forecasts. Its frequency range (secondly to yearly) and 7 domains equal Monash's, so the novelty is the combination, which matters for testing zero-shot models without training on the test data."
+    "why": "Compares GIFT-Eval with earlier forecasting benchmarks on coverage, pretraining data and evaluation.",
+    "reading": "This is Table 1. Each row is a forecasting benchmark, with GIFT-Eval last, and the column groups compare data coverage (frequency range, number of domains, pretraining data), task type (univariate or multivariate, short or long horizon) and evaluation (statistical, deep learning (DL) or foundation models (FM), and probabilistic forecasting).",
+    "takeaway": "GIFT-Eval is the only listed benchmark that provides pretraining data, evaluates foundation models and scores probabilistic forecasts. Its breadth alone is not unique, since Monash also spans secondly to yearly data across 7 domains. The added pieces matter because pretrained models can only be compared fairly if pretraining and test data do not overlap."
    },
    {
     "n": 2,
     "file": "76YRQM3R-2.png",
     "label": "Figure 1",
-    "why": "Heatmaps of six time series features show the diversity of the test data.",
-    "reading": "Figure 1 has four heatmaps of mean feature values in the test data, split by (a) univariate vs. multivariate, (b) horizon, (c) domain and (d) sampling frequency (10S is 10 seconds, A is annual). Columns are trend, seasonal strength, spectral entropy (higher means harder to forecast), Hurst exponent (persistence), lumpiness (variation in variance) and stability (variance of window means, so lower is more stable). Darker is higher, but colour scales differ between panels, so compare the printed numbers.",
-    "takeaway": "The subsets differ substantially: lumpiness is 0.99 for multivariate vs. 0.46 for univariate data and ranges from 0.07 (Healthcare) to 1.54 (Sales), while Transport has the highest entropy (0.63) and lowest trend (0.47). Horizon differences are milder (trend 0.73 short vs. 0.66 long), and the blank annual seasonality cell is a value the feature library did not provide. This supports the diversity claim and helps interpret where models struggle."
+    "why": "Heatmaps show how six time series features differ by number of variates, horizon, domain and frequency.",
+    "reading": "These are four heatmaps with six time series features as columns. Rows group the test data by (a) univariate or multivariate, (b) horizon, (c) domain and (d) sampling frequency, and darker cells are larger means, with a separate colour scale per panel. Lower entropy means easier to forecast, and despite its name, lower 'stability' (variance of segment means) means more stable data.",
+    "takeaway": "Multivariate data are lumpier (0.99 vs 0.46) and less seasonal (0.38 vs 0.55), while horizon differences are modest (trend 0.73 short vs 0.66 long). Domains differ much more: lumpiness is 1.54 in Sales and 1.47 in Web/CloudOps vs 0.07 in Healthcare, and Transport has the highest entropy (0.63) and lowest trend (0.47). The authors use this to argue that the benchmark covers diverse behaviour; the blank yearly seasonality cell is a limitation of the feature library."
    },
    {
     "n": 3,
     "file": "76YRQM3R-3.png",
-    "label": "Table 10",
-    "why": "Gives the headline ranking of models across all configurations.",
-    "reading": "This is Table 10: columns are models, grouped as statistical, deep learning and foundation, and rows are MAPE (point error), CRPS (probabilistic error) and Rank. MAPE and CRPS are scaled so that Seasonal Naive (S.Nv.) is 1.00, and Rank is the average CRPS-based position over 97 dataset/frequency/horizon configurations. Lower is better everywhere; bold is best and underline second.",
-    "takeaway": "PatchTST (a deep model trained per dataset) leads with MAPE 0.860, CRPS 0.563 and Rank 5.72, narrowly ahead of the zero-shot Moirai-Large (0.864, 0.593, 5.99). The paper notes that TimesFM, Chronos and Moirai have partial pretraining leakage into this benchmark, so their scores may be flattered. Crossformer, omitted from this table, has the most outright wins in the paper's count (Table 11), so the leader depends on how results are aggregated."
+    "label": "Table 6",
+    "why": "Results by domain, including the Healthcare subset.",
+    "reading": "This is Table 6. Each domain has three rows (MAPE and CRPS, both scaled so Seasonal Naive = 1, and average rank by CRPS across configurations), columns are models, and lower is better throughout. Bold marks the best model in a row, underline the second best, and the Best column names the winner.",
+    "takeaway": "In Healthcare, Chronos-Large wins all three metrics (MAPE 0.662, CRPS 0.531, rank 4.20), ahead of PatchTST (0.795, 0.679, 8.60), though this subset is small (1,036 series) and Chronos's pretraining data partially leaks into GIFT-Eval. In Web/CloudOps, PatchTST leads (rank 3.95) while TimesFM has MAPE 2.37, and Transport winners are mixed (N-BEATS, Moirai-Base, TFT). No single model or family is best in every domain."
    },
    {
     "n": 4,
     "file": "76YRQM3R-4.png",
     "label": "Table 7",
-    "why": "Shows how the leading models change with forecast horizon.",
-    "reading": "This is Table 7: the same models and metrics as the headline table, in three row blocks for long, medium and short prediction lengths. Compare a model's column down the blocks to see how it fares as the horizon changes, and read across a row for the leader (lower is better).",
-    "takeaway": "PatchTST leads on CRPS and Rank at medium (0.519, 4.00) and long (0.437, 4.43) horizons, though Moirai-Small has the best long-horizon MAPE (0.919). At short horizons foundation models lead: Chronos-Base on MAPE (0.750), Chronos-Large on CRPS (0.586) and Moirai-Large on Rank (5.40), while TimesFM's Rank worsens from 6.64 (short) to 11.29 (long). The authors attribute the TimesFM and Chronos decline to error accumulating in recursive decoder-only forecasting, an explanation this table does not isolate."
+    "why": "Results by horizon show several foundation models losing ground at medium and long range.",
+    "reading": "This is Table 7, laid out like Table 6 but grouped into long, medium and short prediction horizons. Compare a model's rank (lower is better) down the three blocks to see how its standing changes with horizon; the Moirai shown here was retrained on GIFT-Eval's non-leaking pretraining data.",
+    "takeaway": "From short to long horizons, TimesFM's average rank worsens from 6.64 to 11.29 and Chronos-Large's from 6.27 to 11.05, whereas PatchTST leads at long range (CRPS 0.437, rank 4.43). The decline is not universal among foundation models, since Moirai-Base improves from 8.84 to 5.43. The authors attribute the TimesFM and Chronos drop to error accumulating in recursive decoder-only forecasting, an explanation these aggregates do not directly test."
    },
    {
     "n": 5,
     "file": "76YRQM3R-5.png",
-    "label": "Table 6",
-    "why": "Breaks results down by domain, including healthcare.",
-    "reading": "This is Table 6: each of seven domain blocks has MAPE, CRPS and Rank rows, with models as columns. MAPE and CRPS are relative to Seasonal Naive (1.00), lower is better, bold is best, underline is second and the last column names the winner.",
-    "takeaway": "In Healthcare, Chronos-Large wins all three metrics (MAPE 0.662, CRPS 0.531, Rank 4.20) against PatchTST's 0.679, 0.679 and 8.60, but this domain is small in the test set (1,036 series, about 129,000 observations). Foundation models lead in Econ/Finance, Energy and Nature, Sales is mixed, and PatchTST or TFT lead much of Web/CloudOps and Transport (PatchTST Web CRPS 0.518; TFT Transport Rank 4.80). No single model wins everywhere, so the choice should depend on the domain."
+    "label": "Table 10",
+    "why": "Overall results, with PatchTST first and Moirai-Large second.",
+    "reading": "This is Table 10, which aggregates all 97 dataset, frequency and horizon configurations. Columns are models and rows are MAPE and CRPS (relative to Seasonal Naive = 1) and average rank, all lower-is-better.",
+    "takeaway": "PatchTST is first on all three (MAPE 0.860, CRPS 0.563, rank 5.72), narrowly ahead of Moirai-Large (0.864, 0.593, 5.99). PatchTST is trained and tuned per dataset while Moirai is used zero-shot, so a pretrained model comes close without that step. Counts differ from averages: in Table 11, Crossformer (omitted here) is ranked best most often (16 times), and Moirai-Large is in the top two most often (24)."
    },
    {
     "n": 6,
     "file": "76YRQM3R-6.png",
-    "label": "Figure 2",
-    "why": "Sample forecasts illustrate failure modes of deep and foundation models.",
-    "reading": "Figure 2 plots sample forecasts against the target (red) over time. Panels (a) and (b) show deep models (PatchTST blue, DeepAR green, iTransformer purple, N-BEATS orange) on the Bizitobs_l2c and Solar data, while (c) and (d) show foundation models (VisionTS purple, Chronos-S green, Moirai-S blue) on M_DENSE and Solar. Each panel has two example series, and (b) and (d) use the same Solar windows, so they compare directly.",
-    "takeaway": "On the irregular series in (a), PatchTST comes closest to some spikes while iTransformer collapses to a smooth wave; on Solar (b) the daily cycle is followed better, though often underpredicted. In (d) the foundation models miss that regular cycle, with shifted peaks or erratic output, and in (c) the authors describe Chronos degrading with horizon, VisionTS misaligning spikes and Moirai being smooth and conservative. These are a few selected examples that illustrate failure modes, not how often they occur."
+    "label": "Table 23",
+    "why": "Moirai with and without pretraining overlap, showing the effect of leakage.",
+    "reading": "This is Table 23, covering test datasets that overlap with Moirai's original pretraining corpus (LOTSA). Rows come in pairs for each model size: 'Moi Leak.' is the original model and 'Moi.' is the one retrained on GIFT-Eval's non-overlapping data. Columns give MAPE and CRPS (lower is better) at three horizons, with NA where a horizon is not reported.",
+    "takeaway": "The original model is often better, sometimes greatly: on loop_seattle 5-minute data at medium horizon, Moirai-Large scores MAPE/CRPS 0.33/0.31 with overlap vs 0.85/0.65 without. The effect is not universal (on daily m_dense, Moirai-Base is worse with overlap, 0.78 vs 0.55 MAPE), and the two models' pretraining corpora may differ in more than the overlap. Treat the hourly m_dense values with caution: its short and medium entries exactly repeat the medium and long entries of hourly loop_seattle, which suggests a table error."
    }
   ]
  },
  {
   "relevance": "Partly",
-  "reason": "It is a histology-to-spatial-transcriptomics foundation-style model (no IBD, no treatment-response prediction), but it targets the H&E-derived molecular phenotyping and niche-level interpretability that could feed an H&E arm of a baseline-only response predictor.",
-  "use": "They could use the released SIGMMA model as an H&E encoder that produces ST-informed, multi-scale embeddings and predicted gene expression or niche labels for IBD biopsies. Those outputs could then be tested as baseline features for response prediction, or used to link predicted niches to interpretable gene programs.",
+  "reason": "SIGMMA is a multiscale H&E\u2013spatial transcriptomics foundation-style model that supports histology foundation-model, explainability and transfer ideas, but it is not IBD work and it does not predict treatment response.",
+  "use": "Use the released SIGMMA checkpoints to turn H&E from IBD biopsies into molecularly informed embeddings, and test them as extra baseline features in a response classifier. Borrow the design ideas too: contrastive histology\u2013omics alignment, retrieval-based explanations, and unsupervised niches linked to outcomes.",
   "topic": "Multiscale histology\u2013spatial transcriptomics alignment",
-  "gist": "SIGMMA aligns H&E with single-cell Xenium spatial transcriptomics by contrastive learning at three nested scales (32, 64 and 128 \u00b5m), using a graph neural network on cells and a UNI2-h-based image encoder. Trained on a paired corpus of 141M cells, it beats baselines on cross-modal retrieval, gene and niche prediction from H&E. Applied to kidney cancer and PSC liver, it gave histology-predicted biomarkers linked to survival and found niches invisible on H&E.",
+  "gist": "SIGMMA aligns H&E with single-cell Xenium spatial transcriptomics at three nested scales (32, 64 and 128 \u00b5m) using a contrastive objective with a cell-graph encoder and a LoRA-tuned UNI2-h image encoder. It was trained on a paired corpus and beat baselines at cross-modal retrieval, expression prediction and niche prediction; downstream, it predicted PAX8 from H&E and stratified survival in ccRCC, found prognostic niches in ccRCC, and found a hidden cytotoxic niche in PSC liver.",
   "points": [
-   "Cross-modal retrieval on 55 held-out sections (102,363 tiles): MRR 0.168 (H&E\u2192ST) and 0.157 (ST\u2192H&E) vs \u22640.060 for the best baseline.",
-   "Gene prediction from H&E (94 genes, 33 held-out Xenium 5K sections): Pearson r 0.185 vs 0.176 for the best baseline range; niche prediction MCC 0.557 vs 0.523\u20130.542.",
-   "In TCGA-KIRC (489 patients), predicted low PAX8 gave 5-year disease-specific survival of 64% vs 83%, HRadj 0.56 (p=0.0077); the same split from UNI2-h was not prognostic (HRadj 0.86, p=0.45).",
-   "Micro/meso/macro 'prognostic islands' from unsupervised clusters validated in E-MTAB-1980 (n=101), but did not predict benefit from nivolumab in CheckMate (AUC 0.44\u20130.49)."
+   "Retrieval on 55 held-out sections (102,363 tiles): MRR 0.168 (H&E\u2192ST) and 0.157 (ST\u2192H&E) vs \u22640.060 for the best baseline.",
+   "Predicting 94 genes from H&E: Pearson r 0.185 vs 0.176 for the best baseline (CLIP-ft). All methods are modest.",
+   "In TCGA-KIRC (n=489), low predicted PAX8 gave 5-year disease-specific survival of 64% vs 83% (adjusted HR 0.56, p=0.0077). The same predictor built on UNI2-h did not separate outcome (adjusted HR 0.86, p=0.45).",
+   "Island signatures from ccRCC niches predicted prognosis in E-MTAB-1980 (101 patients) and under everolimus. They did not predict nivolumab benefit (AUC 0.44\u20130.49), so they reflect prognosis, not response."
   ],
-  "limitations": "The clinical claims rest on retrospective TCGA survival stratification and small discovery sets (9 ccRCC and 4 PSC patients), with a negative result for immunotherapy benefit. Absolute gene-expression prediction is weak (r=0.185, gain over the best baseline 0.009), and the provided text lacks Methods, so architecture sizes, training settings and data and code licences are not verifiable.",
+  "limitations": "The authors state that performance depends on cell segmentation, that training and testing used only Xenium, and that robustness across platforms, institutions, stains and scanners is untested. Regions are limited to 128 \u00b5m. Several findings rest on small cohorts (9 ccRCC, 4 PSC, 2 GBM patients), the PAX8-survival link needs prospective validation, and the prognostic associations are correlative and do not predict treatment response. The training objective may under-represent features present in only one modality.",
   "datasets": [
    {
-    "name": "SIGMMA paired H&E\u2013Xenium corpus (in-house plus public)",
-    "contents": "H&E on the same section after Xenium single-cell ST; healthy, developmental, inflammatory, autoimmune, metabolic and neoplastic human tissue; 17 tissues, 22 conditions",
-    "size": "141 million cells, 641 sections in the full corpus (per Fig. 1b); 76 million cells from 450 sections used for development and benchmarking",
-    "role": "Pretraining (full-corpus model released); development subset split by whole section into train, validation and test",
-    "access": "Not reported; a model trained on the full corpus is said to be released (code availability section not in the provided text)"
+    "name": "SIGMMA paired H&E\u2013Xenium corpus (full)",
+    "contents": "Registered H&E and Xenium single-cell ST from 17 tissues and 22 conditions (healthy, developmental, inflammatory, autoimmune, metabolic, neoplastic). Includes public sections from HEST-1k. Xenium 5K Pan Tissue panel on 476 sections, targeted panels (<500 genes) on 164.",
+    "size": "141M cells; about 640 sections (Methods says 641; Fig. S2a says 640: 585 in-house + 55 public)",
+    "role": "Pretraining of the released SIGMMA-141M checkpoint; not used for any reported benchmark",
+    "access": "Dataset list 'available at link'; a curated subset released on request. Checkpoints public on Hugging Face."
    },
    {
-    "name": "Held-out benchmark sections",
-    "contents": "Public and in-house Xenium+H&E sections unseen in training, 13 tissues",
-    "size": "55 sections, 102,363 tiles of 128\u00d7128 \u00b5m; 33 of them Xenium 5K panel (7 tissues, 53,328 FOVs)",
-    "role": "Test set for retrieval, gene-expression prediction and niche prediction",
-    "access": "Public sections are public; in-house ones Not reported"
+    "name": "76M development corpus (subset)",
+    "contents": "Paired H&E\u2013Xenium; 450 in-house sections across 11 tissue/disease groups plus 11 public sections across 4 groups. Split by section into train, validation and test. All public sections are test only.",
+    "size": "76M cells; 55 test sections (44 in-house, 11 public HEST-1k), 102,363 test tiles of 128 \u00b5m",
+    "role": "Training, validation and benchmark test for SIGMMA-76M",
+    "access": "Partly public (HEST-1k); in-house part on request"
    },
    {
-    "name": "In-house niche-labelled cohorts (skin, Carnegie stage 17 embryo, ccRCC)",
-    "contents": "Xenium with per-cell labels: 8 skin niches, 100 embryo anatomical niches, 10 ccRCC categories",
-    "size": "16 held-out sections: 6 skin (5 donors), 4 embryo (1 embryo), 6 ccRCC (4 patients)",
-    "role": "Niche and cell-type prediction benchmark",
-    "access": "Not reported"
+    "name": "In-house ccRCC Xenium Prime 5K + H&E (ARTIST, NCT04060537)",
+    "contents": "Nephrectomy ccRCC Xenium 5K followed by H&E. Used for PAX8/CA9 probes (18 sections), niche benchmark (6 held-out sections from 4 patients) and prognostic islands (nine treatment-naive patients).",
+    "size": "Probe training: 18 sections (733,137 cells in 17 held-out sections). Islands: 2,843,784 cells, 42 sections, 9 patients. Overall: 73 sections profiled from 63 samples, 16 patients.",
+    "role": "Probe training, niche benchmark, discovery of prognostic niches",
+    "access": "Not reported (private)"
    },
    {
-    "name": "In-house ccRCC Xenium 5000-plex + H&E (Akbarnejad et al.)",
-    "contents": "Treatment-naive ccRCC, 5000-plex Xenium then H&E",
-    "size": "2,843,784 cells from 42 sections of 9 patients (17 sections, 733,137 cells held out in the CA9 leave-one-section-out test)",
-    "role": "Training linear CA9/PAX8 predictors; clustering to define prognostic islands",
-    "access": "Not reported"
+    "name": "TCGA-KIRC and TCGA-LUAD diagnostic H&E",
+    "contents": "FFPE diagnostic slides with TCGA-CDR clinical data (age, AJCC stage, OS, DSS). KIRC bulk RNA-seq via UCSC Xena used for island survival scoring.",
+    "size": "KIRC 519 slides, 513 patients (489 in the survival analysis, 109 DSS deaths; 409 patients with paired tumour and normal). LUAD 531 slides processed (530 analysed, 468 patients).",
+    "role": "External validation of predicted CA9/PAX8; bulk cohort for discovery of cluster survival association",
+    "access": "Public (GDC, UCSC Xena)"
    },
    {
-    "name": "TCGA-KIRC and TCGA-LUAD H&E slides",
-    "contents": "H&E slides with clinical follow-up; KIRC also used for survival association of gene programs",
-    "size": "519 KIRC slides (513 patients; 489 with \u226530 days follow-up, 109 deaths); 409 patients with paired tumour/normal; 531 LUAD slides",
-    "role": "External application: CA9/PAX8 prediction, survival stratification; island signature survival testing",
-    "access": "Public"
-   },
-   {
-    "name": "E-MTAB-1980",
-    "contents": "Bulk expression and survival in primary ccRCC after nephrectomy",
-    "size": "101 patients (23 deaths, median follow-up 67 months)",
+    "name": "E-MTAB-1980 (Sato et al.)",
+    "contents": "Agilent microarray of treatment-naive primary ccRCC with overall survival and pT stage",
+    "size": "101 patients, 19,572 genes, 23 deaths",
     "role": "Independent validation of island signatures",
-    "access": "Public"
+    "access": "Public (ArrayExpress)"
    },
    {
-    "name": "CheckMate 009/010/025",
-    "contents": "Pre-treatment RNA-seq, advanced ccRCC, nivolumab vs everolimus",
+    "name": "CheckMate 009/010/025 (Braun et al.)",
+    "contents": "Pre-treatment RNA-seq in advanced ccRCC, nivolumab vs everolimus",
     "size": "311 patients (181 nivolumab, 130 everolimus)",
-    "role": "Test whether island signatures predict treatment benefit (they did not for nivolumab)",
-    "access": "Not reported (cited from a published study)"
+    "role": "Test whether islands predict checkpoint benefit (they do not)",
+    "access": "Public via the original publication; access route not stated"
    },
    {
-    "name": "GBM Visium + Xenium; human embryo CS17 Xenium",
-    "contents": "GBM H&E with Visium niches (cell2location); new GBM Xenium 5000-plex; embryo Xenium reference",
-    "size": "Embryo: 45,542 FOVs, 4.4M cells, 20 sections; GBM Xenium: 343,678 cells, 18 cell types",
-    "role": "Query-by-example H&E\u2192ST retrieval and ligand\u2013receptor validation",
-    "access": "Not reported"
+    "name": "GBM Visium and Xenium (AT10, AT15) + Carnegie stage 17 embryo Xenium",
+    "contents": "GBM Visium H&E with cell2location niches (GBM-Space portal) and one GBM Xenium 5K section. Embryo reference of 20 Xenium sections.",
+    "size": "GBM Xenium 343,678 cells. Embryo bank 45,542 tiles, 4.4M cells, 20 sections (23,227 annotated tiles).",
+    "role": "Cross-tissue H&E\u2192ST retrieval",
+    "access": "GBM Visium public via GBM-Space; Xenium and embryo access not fully stated"
    },
    {
-    "name": "New PSC liver Xenium 5000-plex + H&E",
-    "contents": "Explanted livers, Ishak stage 6, 15 broad and 30 fine cell types, pathologist annotation",
-    "size": "4 patients/sections, ~1.5M cells",
-    "role": "Case study of macro/micro-scale niches; held-out-section niche prediction from H&E",
-    "access": "Not reported"
+    "name": "PSC liver Xenium 5K + H&E (new)",
+    "contents": "Explanted livers, Ishak stage 6, with pathologist annotation; 15 broad and 30 fine cell types",
+    "size": "4 patients, 4 sections, about 1.5M cells (1,344,566 after QC, 1,062,705 in the atlas)",
+    "role": "Macro-niche recovery, hidden cytotoxic niche discovery, held-out H&E-only prediction (section DF1)",
+    "access": "Not reported (new in-house data)"
    },
    {
-    "name": "Public scRNA-seq PSC/PBC liver",
-    "contents": "Dissociated single-cell RNA-seq used to check BCL2 in Th17 vs Th1",
-    "size": "5\u20136 PSC and 2 PBC patients",
-    "role": "Independent check of a spatially derived finding",
-    "access": "Public (cited)"
+    "name": "Liver scRNA-seq (Andrews et al.; Ramachandran et al.)",
+    "contents": "PSC and PBC liver single-cell data used to check BCL2 in Th17 cells and CXCL16 in LSECs",
+    "size": "5 PSC patients in the BCL2 comparison; PBC n=2",
+    "role": "External replication of spatial findings",
+    "access": "Public (published datasets)"
+   },
+   {
+    "name": "MoNuSAC2020",
+    "contents": "Expert-annotated nuclei in H&E",
+    "size": "85 test images",
+    "role": "Nucleus segmentation benchmark through the EVA framework",
+    "access": "Public"
    }
   ],
   "architecture": {
-   "overview": "SIGMMA is a CLIP-style contrastive framework that matches each 128\u00d7128 \u00b5m H&E field of view with the cell graph of the same region in Xenium data, separately at micro (32 \u00b5m), meso (64 \u00b5m) and macro (128 \u00b5m) scales. The H&E side pools patch-token features from a pretrained pathology foundation model (UNI2-h) over progressively larger windows. The ST side builds a cell graph with a graph neural network whose edges are limited to cells inside the corresponding image pooling window, so the scales are nested. Molecularly similar regions are treated as partial matches rather than negatives.",
+   "overview": "SIGMMA pairs a multi-scale H&E encoder with a multi-scale cell-graph ST encoder and aligns them with a symmetric InfoNCE loss at three nested windows (32, 64 and 128 \u00b5m) inside each 128\u00d7128 \u00b5m field of view. Graph edges at each scale are restricted to cells inside the matching image-pooling region. Gene-expression similarity between fields of view supplies soft positives. After pretraining, the shared 512-d space supports retrieval in both directions, lightweight H&E-only prediction heads, and unsupervised niche discovery on ST.",
    "steps": [
     {
-     "name": "Paired FOV preparation",
-     "detail": "Registered H&E and Xenium sections are cut into matched 128\u00d7128 \u00b5m FOVs; medians are 7.2, 25.7 and 96.8 cells per micro, meso and macro window."
+     "name": "Registration and tiling",
+     "detail": "H&E was registered to the Xenium DAPI image with Palom, resampled to 0.5 \u00b5m/px, and cut into 256\u00d7256 px (128 \u00b5m) tiles that keep at least 20,000 tissue pixels."
     },
     {
-     "name": "H&E encoding",
-     "detail": "UNI2-h gives a grid of patch features, pooled in 32, 64 and 128 \u00b5m windows into one embedding per scale (fine-tuning the image encoder helped on all four tasks)."
+     "name": "Cell features and graph",
+     "detail": "Each cell is a node with a 384-d embedding from the TERRA ST foundation model. Edges come from squidpy spatial neighbours. The field of view is divided into an 8\u00d78 grid of sub-FOVs, and cross-sub-FOV edges are initially removed."
     },
     {
-     "name": "Cell graph construction",
-     "detail": "Each cell is a node with a gene-expression profile, connected to spatial neighbours; graph structure learning lets edges form only inside the same image pooling region, and finer-scale connections carry to coarser scales."
+     "name": "Multi-scale H&E encoder",
+     "detail": "UNI2-h (ViT-H, 1,536-d) with LoRA (rank 16, alpha 32, dropout 0.05) gives a 16\u00d716 patch grid. The grid is average-pooled to 4\u00d74, 2\u00d72 and 1\u00d71 meshes, then pooled by learnable-query cross-attention (8 heads) and projected (1,536\u21922,048\u2192512) per scale."
     },
     {
-     "name": "ST graph encoding and pooling",
-     "detail": "A graph neural network with pooling over all nodes in the FOV produces an ST embedding at each scale."
+     "name": "Hierarchical sparse graph expansion",
+     "detail": "At each scale, an MLP and GraphSAGE update node features. A structure-learning module proposes top-K similarity-based cross-block edges within the allowed 2\u00d72, 4\u00d74 or 8\u00d78 sub-FOV block. An attention score and relaxed-Bernoulli sampling with a straight-through estimator select edges, which carry forward to the next scale."
     },
     {
-     "name": "Multi-scale contrastive alignment",
-     "detail": "A contrastive loss aligns H&E and ST embeddings at each scale, with soft (partial) matching for molecularly similar regions."
+     "name": "ST readout",
+     "detail": "After each scale block, gated global attention pooling over the whole FOV gives a 512-d L2-normalised embedding for that scale."
     },
     {
-     "name": "Downstream heads",
-     "detail": "Lightweight heads on frozen embeddings predict gene expression, cell type or niche from H&E only; cross-modal retrieval uses cosine similarity in the shared space; ST-side embeddings are clustered for niche discovery."
+     "name": "Soft-positive contrastive alignment",
+     "detail": "Target Q=(1\u2212\u03b1)I+\u03b1\u00b7Q_GEX, where Q_GEX is a softmax (\u03c4=0.1) over the top k=5 FOVs by pseudobulk cosine similarity, computed only within the same gene panel. Loss is averaged over the image\u2192ST and ST\u2192image directions and over three scales."
+    },
+    {
+     "name": "Downstream use",
+     "detail": "Frozen embeddings drive cross-modal retrieval (cosine similarity), linear probes for genes, niches, cell types and PAX8/CA9, and Leiden clustering of ST embeddings into micro, meso and macro niches."
     }
    ],
-   "training": "Contrastive multi-scale alignment on the 76M-cell development subset (train/validation/test split by whole section); a release trained on all 141M cells. Baselines (all using UNI2-h as image backbone, same training sections): CLIP, PLIP, BLEEP, OmiCLIP (some fine-tuned, '-ft'), plus ST-Net, HisToGene, DeepPT and UNI2-h alone. Evaluated on 55 unseen sections by MRR and recall (retrieval), Pearson r and MSE (gene prediction), MCC and weighted F1 (niches), AJI/PQ for nucleus segmentation with the EVA framework; paired t-tests across sections with Bonferroni correction. Ablations: removing the cell graph cut retrieval MRR by 21% and removing the hierarchical multi-scale design by 6%."
+   "training": "Contrastive pretraining with a symmetric InfoNCE loss plus soft positives, on the training split of the 76M corpus. The released 141M model is trained the same way on all sections and is not used for evaluation. Baselines were UNI2-h frozen, CLIP, PLIP, BLEEP and OmiCLIP retrained on the same split with UNI2-h as image encoder (fully fine-tuned), and ST-Net, HisToGene and DeepPT for expression only. Evaluation is on held-out whole sections with frozen encoders and light heads: MRR/recall, per-gene Pearson r and MSE, MCC and weighted F1 for niches, and AJI and PQ for segmentation. Paired t-tests across sections with Bonferroni correction. Ablations: removing the graph cut MRR by 21%, removing the multi-scale design cut it by 6%, and fine-tuning the image encoder helped on all four tasks."
   },
   "technical": [
    {
-    "aspect": "Inputs and resolution",
-    "detail": "Paired H&E and Xenium (single-cell; 3,132 genes measured in the 5K panel) tiled into 128\u00d7128 \u00b5m FOVs; nested windows 32, 64, 128 \u00b5m; gene prediction at ~9 \u00b5m near-single-cell resolution."
+    "aspect": "Input and preprocessing",
+    "detail": "Tiles are 256 px (128 \u00b5m) at 0.5 \u00b5m/px, resized to 224\u00d7224 for UNI2-h. Xenium cells with fewer than 10 genes are dropped, as are genes detected in fewer than 10 cells. Cells are embedded with TERRA (384-d). The two graph-construction descriptions differ: 10 nearest neighbours in preprocessing, and squidpy default (stated as 6-NN) for the training graphs."
    },
    {
-    "aspect": "Model components",
-    "detail": "Pretrained UNI2-h image backbone with multi-scale pooling; graph neural network with hierarchical graph structure learning on cells; per-scale embeddings. Layer sizes, embedding dimension and parameter count: Not reported."
+    "aspect": "Model size",
+    "detail": "742M parameters in total, of which 60.7M (8.2%) are trainable. The shared embedding is 512-d with unit-length normalisation. Scale-specific attention pooling and projection heads share one LoRA-adapted backbone."
    },
    {
-    "aspect": "Objective and training setup",
-    "detail": "Multi-scale contrastive loss (one term per scale) with soft/partial positives for molecularly similar regions. Temperature, loss weights, optimizer, schedule, batch size, epochs and hardware: Not reported (Methods not in provided text)."
+    "aspect": "Scales and density",
+    "detail": "Micro 32 \u00b5m (median 7.2 cells), meso 64 \u00b5m (25.7), macro 128 \u00b5m (96.8). Graph connectivity expands over 2\u00d72, 4\u00d74 and 8\u00d78 blocks of 32\u00d732 px sub-FOVs."
    },
    {
-    "aspect": "Gene-expression benchmark",
-    "detail": "94 of 3,132 genes kept by filters: detected in \u226570% of sections, Moran's I \u22650.05 in \u226550% of those, mean log1p expression \u22651e-4. 33 held-out Xenium 5K sections, 7 tissues, 53,328 FOVs. SIGMMA r=0.185, MSE=0.188 vs baselines 0.057\u20130.176 and 0.199\u20130.282; vs CLIP-ft \u0394r +0.009 (95% CI 0.005\u20130.013), \u0394MSE \u22120.011."
+    "aspect": "Optimisation",
+    "detail": "AdamW, learning rate 1e-4, weight decay 1e-3, 50 warm-up steps then cosine decay to 1e-6. 2,000 optimiser steps, with 10 accumulated micro-batches of 128 FOVs (contrastive matrix over 1,280 pairs per GPU, not gathered across GPUs). 2\u00d780 GB GPUs, about 22 hours. The last checkpoint is used. Validation loss on 2,048 FOVs every 500 steps."
    },
    {
-    "aspect": "Niche and segmentation benchmarks",
-    "detail": "16 sections (skin, embryo, ccRCC): MCC 0.557, weighted F1 0.657 (baselines 0.523\u20130.542, 0.632\u20130.644; P=1.3e-4 to 0.014). Nucleus segmentation: AJI 0.476\u00b10.010 vs UNI2-h 0.463\u00b10.008; PQ 0.406\u00b10.011 vs 0.392\u00b10.011 (5 seeds)."
+    "aspect": "Baseline settings",
+    "detail": "CLIP, PLIP and OmiCLIP take ST as text (the 50 highest-mean genes per FOV). BLEEP uses the mean cell embedding. InfoNCE temperature 0.07 (BLEEP 1.0). AdamW learning rate 5e-6, weight decay 0.01, same 2,000-step budget."
    },
    {
-    "aspect": "Clinical prediction protocol",
-    "detail": "Linear predictors on frozen SIGMMA embeddings trained on the in-house ccRCC Xenium cohort (CA9 leave-one-section-out: per-cell Spearman 0.65, AUROC 0.94, mean held-out Pearson r 0.43), then applied without retraining to TCGA; PAX8 per-nucleus predictions averaged per slide and patient, median split; Cox adjusted for age and AJCC stage."
+    "aspect": "Evaluation heads",
+    "detail": "Expression: 1\u00d71 conv per-bin linear head on 14\u00d714 bins (~9 \u00b5m), masked MSE, SGD with 7 learning rates from 1e-3 to 1, batch 64, 2,000 steps, 94 genes (filters: \u226570% sections detected, Moran's I \u22650.05, mean log1p \u22651e-4). Niches: per-token linear classifier, at most 8 epochs. PAX8/CA9: RidgeCV on frozen embeddings (3\u00d7512 concatenated), leave-one-section-out, ~8,000 Cellpose nuclei per TCGA slide."
    },
    {
-    "aspect": "Prognostic islands and statistics",
-    "detail": "Unsupervised clusters per scale (macro 184, meso 198, micro 172); gene program = top 50 upregulated genes (adj P<0.05); univariable Cox on TCGA-KIRC OS with FDR<0.05 (90, 99, 81 clusters significant). Validation in E-MTAB-1980 with pT-stratified Cox and 2,000-permutation tests; Wilcoxon, Mann\u2013Whitney and Fisher tests elsewhere."
+    "aspect": "Statistics",
+    "detail": "Two-sided paired t-tests across sections with Bonferroni correction. Log-rank and Cox models adjusted for age and stage. Island clusters: Leiden resolution 12 on a k=30 cosine graph, univariable Cox in TCGA-KIRC with BH FDR<0.05, and islands from DBSCAN on a 300,000-cell UMAP sketch. Validation uses stage-stratified Cox with 2,000 permutations on the top 25 signature genes."
    },
    {
-    "aspect": "Code and availability",
-    "detail": "A model trained on the full 141M-cell corpus is said to be released (Code Availability); repository link, licence and data accessions are Not reported in the provided text. The preprint is CC-BY-NC 4.0."
+    "aspect": "Leakage control and availability",
+    "detail": "Splits are by section and tiles are made after splitting. All public sections are test only. The 141M checkpoint is never used for evaluation. Code is on GitHub (Lotfollahi-lab/SIGMMA, plus preprocessing and reproducibility repos) and PyPI, and checkpoints SIGMMA-76M and SIGMMA-141M are on Hugging Face. Licence not reported. Limits: Xenium only, segmentation-dependent, and regions up to 128 \u00b5m."
    }
   ],
   "sections": [
    {
-    "heading": "Why a multiscale H&E\u2013ST model is needed",
-    "text": "Histology is the clinical standard and is archived with outcomes, but morphology only partly reflects cell state: visually identical T cells or macrophages can have different functional states. Bulk-trained H&E models cannot localise predicted signals to cells or niches. Spatial transcriptomics gives cell-resolved molecular data but is costly and limited to small cohorts. Existing paired H&E\u2013ST models mostly use spot-based platforms averaging tens of cells, or a single fixed window: coarse windows dilute sparse cell interactions and fine windows lose anatomical context. Most are also one-directional. SIGMMA addresses this by keeping single cells as graph nodes, aligning the two modalities at three nested scales (micro 32 \u00b5m with a median of 7.2 cells, meso 64 \u00b5m with 25.7 cells, macro 128 \u00b5m with 96.8 cells), and using one model for H&E\u2192ST and ST\u2192H&E retrieval, expression prediction and multiscale ST embeddings.",
+    "heading": "Aligning histology to single-cell ST at three nested scales",
+    "text": "Histology shows morphology but hides molecular state. Single-scale models either dilute sparse cell\u2013cell interactions (coarse windows) or lose anatomical context (fine windows). SIGMMA divides each 128\u00d7128 \u00b5m field into micro (32 \u00b5m, median 7.2 cells), meso (64 \u00b5m, 25.7) and macro (128 \u00b5m, 96.8) windows. Cells are graph nodes, and graph edges at each scale are allowed only inside the corresponding image pooling region, so both modalities describe the same boundary. Connections made at finer scales carry forward to coarser ones. Molecularly similar regions are treated as partial matches through soft positives. The encoders are UNI2-h with LoRA for H&E and TERRA cell embeddings with GraphSAGE and learned edge sparsification for ST. Training used 2 GPUs for about 22 hours, with 60.7M of 742M parameters trainable. The corpus covers 141M cells, 17 tissues and 22 conditions. Development used a 76M-cell subset with section-level splits and 55 held-out test sections.",
     "figures": [
      1
     ]
    },
    {
-    "heading": "SIGMMA design and the paired corpus",
-    "text": "Each 128\u00d7128 \u00b5m FOV is represented in H&E by patch features from UNI2-h, pooled over micro, meso and macro windows. In ST it is a cell graph in which edges are restricted to cells inside the same pooling window, with finer connections carried to coarser scales. Alignment is contrastive, and molecularly similar regions count as partial matches. Training data are Xenium sections with H&E taken on the same section afterwards. The full corpus has 141M cells, 17 tissues and 22 conditions (641 sections per Fig. 1b); development used 76M cells from 450 in-house and public sections, split by whole section, with public sections kept for testing. Ablations: removing the cell graph lowered retrieval MRR by 21%, removing the hierarchy by 6%, and fine-tuning the image encoder helped on all four tasks.",
-    "figures": [
-     1
-    ]
-   },
-   {
-    "heading": "Benchmarks: retrieval, expression and niche prediction",
-    "text": "All methods used UNI2-h as backbone and were trained on the same sections and tested on the same 55 unseen sections. Retrieval (102,363 tiles, 13 tissues): MRR 0.168 (H&E\u2192ST) and 0.157 (ST\u2192H&E) vs 0.059 and 0.060 for the strongest baseline (p \u2264 3.1e-14). Gene prediction across 94 spatially variable genes in 33 Xenium-5K sections: r 0.185 and MSE 0.188, with CLIP-ft the strongest baseline (\u0394r 0.009, 95% CI 0.005\u20130.013), so the absolute gain is small. Niche prediction on 16 skin, embryo and ccRCC sections: MCC 0.557 and weighted F1 0.657. Nucleus segmentation (EVA): AJI 0.476 vs 0.463, PQ 0.406 vs 0.392 for UNI2-h. Baselines were CLIP, PLIP, BLEEP, OmiCLIP, ST-Net, HisToGene, DeepPT.",
+    "heading": "Benchmarks: retrieval, gene expression and niches",
+    "text": "All learned baselines used UNI2-h as image backbone and the same splits. On 55 test sections (102,363 tiles), SIGMMA reached MRR 0.168 (H&E\u2192ST) and 0.157 (ST\u2192H&E), against at most 0.059 and 0.060 for the strongest baseline, roughly three times higher (paired t-test p \u2264 3.1e-14). For 94 spatially variable genes in 33 held-out Xenium 5K sections (53,328 FOVs), SIGMMA had Pearson r 0.185 and MSE 0.188. The next best was CLIP-ft, with a difference of 0.009 in r (95% CI 0.005\u20130.013) and \u22120.011 in MSE. The authors describe all methods as modest. For nucleus segmentation on MoNuSAC, SIGMMA scored AJI 0.476 vs 0.463 and PQ 0.406 vs 0.392 for UNI2-h. Niche and cell-type prediction on 16 held-out sections (skin, embryo, ccRCC) gave MCC 0.557 and weighted F1 0.657, against 0.523\u20130.542 and 0.632\u20130.644. Ablations: removing the graph cost 21% of MRR and removing the multi-scale design 6%.",
     "figures": [
      2
     ]
    },
    {
     "heading": "Query-by-example retrieval across patients and development",
-    "text": "A 176-FOV query from one annotated tertiary lymphoid structure (TLS) region in ccRCC was searched against 449 reference sections. Ranking by mean similarity of the top 10 regions at macro scale placed all five TLS-bearing reference sections within the top 36 (ranks 9, 12, 13, 25, 36), and SIGMMA recovered more TLS tiles than UNI2-h at every scale. Paired ST showed CD4/CD8 T cells, B cells and plasma cells in retrieved regions, and plasma cells outside the aggregates differed in expression (ITGA6, CD38, DERL3, C4B). For glioblastoma, Visium-defined niches were queried against a Carnegie stage 17 embryo (45,542 FOVs): developmental-like niches retrieved the hindbrain (~13-fold enrichment; log2 3.73\u20133.76), replicated in a second tumour; the hypoxic niche retrieved embryonic microvasculature (log2 3.82). Reactome activity in retrieved embryonic FOVs correlated with matched tumour niches (r=0.471).",
+    "text": "With H&E only, a 176-tile tertiary lymphoid structure (TLS) query from one ccRCC section was searched against 449 reference sections. SIGMMA macro ranked all five sections with annotated TLS in the top 36 (ranks 9, 12, 13, 25, 36), and recovered more TLS tiles than UNI2-h at every scale. Because each retrieved tile carries paired ST, plasma cells beyond the aggregates could be profiled. ITGA6 and CD38 marked the aggregate periphery, and DERL3 and C4B marked high-similarity regions outside aggregates. In a second use, GBM H&E tiles (up to 300 per niche from Visium niches) retrieved their top 20 tiles from a Carnegie stage 17 embryo bank (45,542 tiles). Developmental-like niches converged on hindbrain (about 13-fold enrichment, log2 3.73 and 3.76). The hypoxic niche matched embryonic microvasculature (log2 3.82). Reactome activities in retrieved embryonic cells correlated with the GBM niches (r=0.471). NCAM1\u2013PTPRZ1 ranked 4th of 702 interactions received by developmental-like tumour cells in independent GBM Xenium data.",
     "figures": [
      3
     ]
    },
    {
-    "heading": "Predicting lineage biomarkers and survival from H&E in ccRCC",
-    "text": "Linear predictors were trained on frozen SIGMMA embeddings from the in-house ccRCC Xenium data and applied without retraining to TCGA-KIRC. CA9: per-cell Spearman 0.65 and AUROC 0.94 on held-out sections; predicted CA9 was higher in tumour than normal in all 409 paired patients (median 1.69 vs 0.26). UNI2-h did equally well here. PAX8: kidney vs lung adenocarcinoma slides gave AUROC 0.72 (95% CI 0.69\u20130.75) vs 0.63 for UNI2-h. Median split of predicted PAX8 (n=489; 242 high, 247 low): 5-year DSS 83% vs 64%, HRadj 0.56 (p=0.0077), while UNI2-h split gave HRadj 0.86 (p=0.45). Of 115 patients classified differently, those SIGMMA called low (n=57) had 40% DSS deaths vs 10% (Fisher p=2.3e-4). PAX8-low tumours looked like high-grade solid sheets and had more distant metastasis (17.7% vs 7.6%, p=0.003).",
+    "heading": "Predicted PAX8 and CA9 stratify ccRCC from routine slides",
+    "text": "Ridge probes on frozen embeddings were trained on 18 in-house ccRCC Xenium sections and applied unchanged to TCGA slides. Leave-one-section-out predicted CA9 gave mean Pearson r 0.43, per-cell Spearman 0.65 and AUROC 0.94 for detecting CA9-positive cells. In 409 TCGA patients, predicted CA9 was higher in tumour than normal kidney in every pair (median 1.69 vs 0.26), but UNI2-h did equally well. Predicted PAX8 separated kidney from lung adenocarcinoma slides with AUROC 0.72, against 0.63 for UNI2-h. Splitting 489 TCGA-KIRC patients at the median predicted PAX8, the low group had worse disease-specific survival: 5-year 64% vs 83%, adjusted HR 0.56 (p=0.0077). UNI2-h did not separate outcome (adjusted HR 0.86, p=0.45). Where the two models disagreed, SIGMMA-low patients had a 40% vs 10% DSS death rate (Fisher p=2.3e-4). Distant metastasis at diagnosis was 17.7% vs 7.6% (p=0.003). Low-PAX8 tumours looked high-grade.",
     "figures": [
      4
     ]
    },
    {
-    "heading": "Multiscale prognostic niches in ccRCC",
-    "text": "From 2,843,784 cells in 42 sections of 9 patients, unsupervised clusters at each scale gave gene programs (top 50 genes) tested against TCGA-KIRC overall survival. About half were significant (macro 90/184, meso 99/198, micro 81/172; HR 0.55\u20133.60). Contiguous same-direction clusters formed 'prognostic islands': 10 macro (3 worse, 7 better), 11 meso (3 worse, 8 better), 7 micro (1 worse, 6 better). In E-MTAB-1980 (n=101), worse-island signatures had HR 2.14\u20132.19 and better-island ones HR 0.51\u20130.58 within stage. They kept their direction under everolimus (24/28; sign test P=9e-5) but not nivolumab (AUC 0.44\u20130.49 for benefit), consistent with prognosis rather than response. Mesoscale intratumoral fibrosis (POSTN+ CAFs; 27.7% vs 6.6% immune cells; exhausted T cells) marked adverse islands. The microscale B3 niche (hypoxic tumour interleaved with arterial/capillary endothelium) was protective but invisible on H&E: arterial-EC program HR 0.59 (permutation P<0.0005).",
+    "heading": "Unsupervised prognostic niches in ccRCC, and what they do not predict",
+    "text": "Embeddings from 2,843,784 cells (42 sections, nine treatment-naive patients) were clustered with Leiden at each scale. Each cluster's top-50 gene signature was scored against TCGA-KIRC survival, and about half of the clusters were significant (81/172 micro, 99/198 meso, 90/184 macro). Contiguous significant regions of the embedding formed 'prognostic islands': 10 macro, 11 meso and 7 micro. In E-MTAB-1980 (101 patients), pooled worse-island signatures gave HR 2.14\u20132.19 and better-island signatures HR 0.51\u20130.58. At the mesoscale, intratumoral fibrosis fell in adverse islands and peritumoral fibrosis in a protective island. Intratumoral macrophages showed IFN-\u03b3 response and T cells showed exhaustion genes. At the microscale, niche B3 (hypoxic tumour with arterial and capillary endothelium, invisible on H&E) was seen in 7 of 9 patients, and its arterial-endothelial program had HR 0.59 (permutation P<0.0005). The signatures kept their direction under everolimus (24/28, sign test P=9e-5) but not under nivolumab (AUC 0.44\u20130.49), so they carry prognosis, not drug response.",
     "figures": []
    },
    {
-    "heading": "PSC liver: macroscale anatomy and a hidden microscale niche",
-    "text": "New Xenium 5000-plex data from 4 explanted PSC livers (Ishak stage 6, ~1.5M cells, 15 broad and 30 fine cell types). Macro-scale domains matched pathologist-annotated bile ducts, ductular reaction, septa, lymphoid aggregates and parenchyma. CD4+ T-cell subsets sat on the portal/septal side (median log2 enrichment \u22122.2) and NK cells intralobularly (+2.2, 4/4 sections). Th17 cells at the ductular reaction expressed more BCL2 (log2FC 1.12, adj p=0.004), and BCL2+ cells were more frequent in Th17 than Th1 in all 5 PSC patients in public scRNA-seq (median 1.7-fold, sign test p=0.008). At microscale, an intralobular cytotoxic infiltrate (2.7\u20134.3% of intralobular cells; 33% NK, 30% CD8 T) looked normal on H&E, yet hepatocytes within 15 \u00b5m of CD8 T cells had higher IFN-\u03b3 response (+0.27 z). From H&E alone on a held-out section, niche cells were found with AUROC 0.80 (0.77\u20130.82), but NK vs CD8 was poorly separated (0.65).",
+    "heading": "PSC liver: architecture recovery and a hidden cytotoxic niche",
+    "text": "Four Stage-6 PSC explants (about 1.5M cells) were profiled by Xenium 5K. Macro-scale clusters matched pathologist annotations (bile duct, ductular reaction, septa, lymphoid aggregates, parenchyma). CD4 subsets lay on the portal/septal side (median log2 enrichment \u22122.2) and NK cells on the lobular side (+2.2). Th17 cells at the ductular reaction expressed more BCL2 (log2FC 1.12, adjusted p=0.004), and BCL2+ cells were more frequent in Th17 than Th1 in all 5 PSC patients in external scRNA-seq. Microscale embeddings found a sparse intralobular cytotoxic infiltrate in all four livers (2.7\u20134.3% of intralobular cells; 33% NK, 30% CD8 T). Hepatocytes within 15 \u00b5m of CD8 T cells showed an IFN-\u03b3 response (+0.27 z, returning to baseline by 60 \u00b5m), which held for UBD and APOL1, genes not expressed by neighbouring immune cells. From H&E alone on a held-out section, the model predicted compartment (AUROC 0.99) and niche membership (AUROC 0.80, 95% CI 0.77\u20130.82). It could not tell NK from CD8 T cells (AUROC 0.65).",
     "figures": []
    }
   ],
   "application": {
-   "fit": "The paper's H&E-to-molecular-state modelling matches the researcher's H&E arm: SIGMMA could turn baseline biopsy histology into ST-informed embeddings, predicted gene expression and niche composition, which are interpretable by construction. The paper never predicts drug response. Its one response test (nivolumab benefit from island signatures in ccRCC) was negative, so the value is as a feature extractor and explanation layer, not as a response model.",
+   "fit": "SIGMMA does not predict treatment response or handle longitudinal data, and it contains no IBD data. Its relevance is to the H&E and histology-foundation-model part of your data: it gives molecularly informed, multi-scale tissue embeddings from H&E alone, and it shows a recipe (probe on frozen embeddings, then relate to outcome) and a way to explain predictions (retrieval plus paired ST, niche composition). The prognostic-island workflow is a transferable pattern, but the paper explicitly finds it does not carry over to drug-response prediction (nivolumab).",
    "steps": [
-    "Check whether the released full-corpus SIGMMA checkpoint is available and which tissues it covers (gastrointestinal tissue is in the corpus; IBD colon coverage is Not reported). Run it on your IBD H&E slides and compare its embeddings with plain UNI2-h embeddings for predicting response, using the same patient-level cross-validation.",
-    "Validate H&E-predicted expression: for patients with both H&E and bulk transcriptomics, compare slide-averaged predicted genes or programs (epithelial, stromal, inflammatory) with measured bulk values, as the paper did with PAX8 and TCGA.",
-    "Add SIGMMA-derived features (predicted gene programs, micro/meso/macro niche fractions) as an H&E modality in a multimodal response model with transcriptomics, labs and EHR, and test whether they add information over the other modalities.",
-    "Mimic the 'prognostic island' analysis: cluster multiscale embeddings, build programs from top genes, and test their association with response or remission (not survival) in your cohorts, using permutation tests within strata and an external IBD cohort.",
-    "If post-treatment H&E exists, check whether predicted niches shift with treatment and whether baseline niche load separates responders from non-responders per drug class.",
-    "Use retrieval (query a responder-enriched region and search your slide atlas or a public IBD ST reference) for case-based explanations of predicted response."
+    "Run the SIGMMA-76M or -141M checkpoint on your IBD H&E slides, extracting tile embeddings at micro, meso and macro scale. Compare against frozen UNI2-h as the baseline.",
+    "Train a simple probe (ridge or logistic) from these embeddings to per-patient transcriptomic scores or to response, with patient-level cross-validation and your own treatment-specific labels. Test against a baseline that uses baseline transcriptomics or labs alone.",
+    "Copy the PAX8 recipe: predict a response-linked IBD gene signature (for example an inflammatory or epithelial-state score) from H&E, and check whether the predicted score separates responders better than the UNI2-h-based predictor.",
+    "Try the niche pipeline on any IBD spatial data you can get: Leiden-cluster the embeddings at each scale, derive cluster gene programs, and score them for response in your bulk cohorts. Treat these as explanatory features and check them in a held-out cohort, as the paper does with E-MTAB-1980.",
+    "For explanation, use H&E\u2192ST retrieval against a paired reference to show which tissue regions and cell states a prediction matches, and then inspect the paired ST of the retrieved tiles."
    ],
-   "needs": "H&E slides (you have some), the SIGMMA checkpoint and code (release stated, location Not reported in the text provided), a GPU for inference, and the UNI2-h backbone (licence not stated here). Fine-tuning on IBD would need paired H&E and single-cell ST IBD sections, which you do not have and which the paper does not supply; public IBD ST data could be used for that.",
-   "mismatch": "The paper is cancer and liver, with no IBD data and no drug-response labels. The prognostic validation uses overall survival in bulk cohorts, not treatment response. Training needs paired single-cell ST with H&E, whereas you have bulk transcriptomics, and IBD biopsies are small. Predicted expression accuracy is low (r\u22480.19 across genes, 0.43 for CA9), coverage of colon biopsy morphology in the training corpus is not reported, and H&E only weakly resolved specific cell identities within hidden niches (AUROC 0.56\u20130.65)."
+   "needs": "GPU access for inference (the model is 742M parameters and the base is UNI2-h, ViT-H). Your own H&E slides, with registration to any ST if you want to fine-tune. SIGMMA code (GitHub, PyPI) and checkpoints (Hugging Face) are stated as released; licences are not reported. The full training corpus is only partly available (subset on request). Fine-tuning would need paired Xenium-style IBD data, which you may not have.",
+   "mismatch": "Training data are Xenium cell-level ST from cancer, liver, developmental and healthy tissue. IBD gut biopsies may be out of distribution, and the corpus does list gastrointestinal tissues but the paper gives no IBD-specific results. The paper's outcome links are prognostic (survival in treatment-naive cohorts), not predictive of treatment benefit, and it finds no benefit signal for nivolumab. There is no longitudinal or post-treatment modelling. Gene prediction from H&E is weak (r \u2248 0.19), and H&E-based probes were only trained on small cohorts (18 sections). Bulk transcriptomics, labs and EHR are not integrated, and SIGMMA only covers histology-derived features."
   },
   "key": "DIBIDRA2",
   "title": "Multiscale histopathology informed by spatial transcriptomics enables virtual patient and tissue phenotyping",
@@ -771,229 +809,218 @@
     "n": 1,
     "file": "DIBIDRA2-1.png",
     "label": "Figure 1",
-    "why": "Workflow of SIGMMA: micro/meso/macro H&E pooling, graph neural network on cell graphs, multi-scale contrastive alignment, corpus composition and the three applications.",
-    "reading": "Panel a is the training schematic: each 128 \u00d7 128 \u00b5m tile of paired H&E and single-cell spatial transcriptomics (ST) is encoded at macro (128 \u00b5m), meso (64 \u00b5m) and micro (32 \u00b5m) scales, with H&E patch features pooled per window (left) and a graph neural network over a cell graph whose edges stay within each window (right), and a contrastive loss aligning the two at each scale. Panel b shows the corpus by tissue (percentages on the body) and by condition (bars of % cells, labelled with cell counts, purple non-neoplastic and magenta cancer). Panel c sketches three uses: retrieval between H&E and ST, prediction of segmentation, gene expression (GEX) and niches from H&E alone, and multiscale embedding of cells from ST.",
-    "takeaway": "The main design idea is that cells stay as graph nodes and the two modalities are matched at three nested scales (median 7.2, 25.7 and 96.8 cells), not as one averaged expression profile per tile. The corpus is 141M cells, 17 tissues and 641 sections, unevenly spread (pancreas 29%, liver 16%, lung 12%; diabetes is the largest condition at 38.1M cells). Development and benchmarking used a 76M-cell, 450-section subset, and this figure shows no performance results."
+    "why": "Shows the SIGMMA workflow: micro, meso and macro H&E and graph encoders, multi-scale contrastive alignment, the 141M-cell corpus, and the three applications.",
+    "reading": "Panel a reads from paired H&E and spatial transcriptomics (ST) inward: H&E patch features are pooled over 128, 64 and 32 \u00b5m windows (macro, meso, micro), while a cell graph on the ST side only connects cells within the same window, and a contrastive loss aligns the two at each scale. Panel b shows the corpus by tissue (body map) and cells per condition (bars, coloured non-neoplastic or cancer), and c shows the three uses: cross-modal retrieval, prediction from H&E alone (segmentation, gene expression, niches) and multiscale cell embeddings from ST.",
+    "takeaway": "The key design choice is that both modalities are aligned over the same nested spatial boundaries, with single cells kept as graph nodes rather than averaged into one profile. The corpus spans 141M cells, 641 sections and 17 tissues, but is uneven (pancreas 29%, diabetes the largest condition at 38.1M cells), and all reported results use a model trained on the training split of an earlier 76M-cell version."
    },
    {
     "n": 2,
     "file": "DIBIDRA2-2.png",
     "label": "Figure 2",
-    "why": "Benchmarks against baselines for cross-modal retrieval (MRR), gene-expression prediction and niche prediction, with example maps.",
-    "reading": "Rows are three tasks: (a) H&E\u2194ST retrieval scored by mean reciprocal rank (MRR, higher is better), with two example queries and their top three matches; (b) prediction of 94 genes from H&E, scored by per-gene Pearson r (higher is better) and standardized MSE (lower is better), with whole-embryo maps; (c) niche or cell-type prediction, scored by MCC and weighted F1, with skin and embryo maps. SIGMMA is the red bar, dashed lines mark a reference baseline (the best one in a, UNI2-h in b and c), error bars are s.d. in a and s.e.m. in b and c, and several y axes do not start at zero.",
-    "takeaway": "The large gain is in retrieval: MRR 0.168 (H&E\u2192ST) and 0.157 (ST\u2192H&E) against at most 0.060 for baselines, although the s.d. across the 55 sections is wide. The other gains are statistically significant but modest: gene r 0.185 vs 0.176 for the best baseline (MSE 0.188 vs 0.199), niche MCC 0.557 vs 0.523\u20130.542 and weighted F1 0.657 vs 0.632\u20130.644. The example images are selected (retrieval hits the baselines ranked lowest; the two genes with the highest r in that embryo, 0.74 and 0.87 vs 0.70 and 0.85 for UNI2-h), so they do not show typical performance."
+    "why": "Shows benchmarks against baselines for cross-modal retrieval (MRR), gene expression prediction and niche prediction.",
+    "reading": "Row a shows mean reciprocal rank (higher is better) for H&E\u2192ST and ST\u2192H&E retrieval, plus two example queries with their top three ST matches (dots are cells coloured by marker set). Rows b and c compare methods on gene expression prediction (per-gene Pearson r, higher is better; MSE, lower is better) and niche or cell-type prediction (MCC, weighted F1), with measured and predicted maps at right; SIGMMA is red, error bars are s.d. in a and s.e.m. in b and c, and the b and c axes do not start at zero.",
+    "takeaway": "The large gain is in retrieval: MRR 0.168 and 0.157 against at most 0.060 for baselines, on 102,363 tiles from 55 held-out sections. Gains elsewhere are significant but modest (r 0.185 vs 0.176 and MSE 0.188 vs 0.199 for CLIP-ft; MCC 0.557 vs 0.523\u20130.542), and absolute expression correlations remain low; the example queries were picked from cases where SIGMMA succeeded and baselines ranked the match poorly."
    },
    {
     "n": 3,
     "file": "DIBIDRA2-3.png",
     "label": "Figure 3",
-    "why": "Query-by-example retrieval: TLS slide ranking and recall in ccRCC, and GBM-to-embryo H&E\u2192ST retrieval with matched gene programs.",
-    "reading": "Panels a\u2013f are H&E-to-H&E search for tertiary lymphoid structures (TLS, immune cell aggregates) in ccRCC: workflow, ranking of 449 reference sections (green = annotated TLS), recall against fraction of atlas retrieved, retrieved tiles, immune cell map, and a plasma-cell dot plot (size = fraction of cells expressing, colour = scaled mean expression) across compartments. Panels g\u2013m search a human embryo ST atlas with glioblastoma (GBM) H&E: GBM niches (h), embryo anatomy (i), where the developmental-like queries land (j), embryo-derived gene signatures mapped back onto the tumour (k), pathway dot plot (l) and NCAM1\u2192PTPRZ1 interaction scores from source cells (rows) to target cells (columns) (m).",
-    "takeaway": "All five annotated TLS sections rank in the top 36 of 449, and at 5% of the atlas recall is about 84% vs 52% for UNI2-h (read from c; the two converge near 98% at 20%), though the reference sections come from the corpus assembled for training. Developmental-like GBM niches retrieve embryonic neural tissue, with hindbrain enriched about 13-fold (text, supplementary data), which suggests H&E can link tumour regions to developmental states without predefined markers. In f, C4B and ITGA6 follow the text's description, but DERL3 looks at least as high in the lower-similarity and not-retrieved groups as in the high-similarity group said to be enriched for it, and CD38, named in the text, is not plotted."
+    "why": "Shows H&E-to-H&E TLS retrieval and H&E-to-ST retrieval matching GBM niches to the human embryo, with molecular follow-up.",
+    "reading": "Panels a\u2013f are H&E-to-H&E search with a tertiary lymphoid structure (TLS) query: b ranks 449 reference sections (green marks the five with annotated TLS), c plots recall against the fraction of the atlas retrieved, d and e map retrieved tiles and immune cells, and f is a dot plot of plasma-cell genes by compartment (size is fraction expressing, colour is mean expression). Panels g\u2013m query a human embryo ST reference with glioblastoma (GBM) H&E: h and i show tumour and embryo regions, j where developmental-like queries land, k embryo-derived signatures scored back on the tumour, l pathway activity by retrieving niche, and m NCAM1\u2192PTPRZ1 interaction scores between cell states (source rows, target columns).",
+    "takeaway": "All five TLS-bearing sections rank in the top 36 of 449, and at 5% of the atlas SIGMMA recovers roughly 84% of annotated TLS tiles versus about 52% for UNI2-h, converging near 97% at 20%; the references came from the corpus assembled for training, and Methods gives a different reference count (350 acquisitions). Developmental-like GBM niches map to embryonic neural tissue, with hindbrain enriched about 13-fold (supplementary figure) and replicated in a second tumour, suggesting histology alone can link tumours to developmental atlases."
    },
    {
     "n": 4,
     "file": "DIBIDRA2-4.png",
     "label": "Figure 4",
-    "why": "Virtual phenotyping in ccRCC: CA9 and PAX8 prediction on TCGA, SIGMMA vs UNI2-h survival curves, metastasis rate and example tumours.",
-    "reading": "A simple predictor trained on frozen H&E embeddings from in-house ccRCC Xenium sections is applied unchanged to TCGA slides (a), with predicted vs measured CA9 and cell-type maps in b (measurements only for the in-house section). Panels c\u2013e compare SIGMMA with UNI2-h on slide-mean CA9 (paired tumour vs normal kidney) and PAX8 (kidney tumour KIRC vs lung adenocarcinoma LUAD, with ROC curves); f shows disease-specific survival split at median predicted PAX8, g the metastasis rate per group, and h two example tumours per group.",
-    "takeaway": "CA9 separates tumour from normal kidney equally well with both models, but SIGMMA does better on PAX8: AUROC 0.72 vs 0.63, and predicted PAX8-high patients survive longer (adjusted HR 0.56, P = 0.0077; 5-year survival 83% vs 64% in the text), whereas UNI2-h shows no separation (adjusted HR 0.86, P = 0.45). PAX8-low tumours also had more metastasis at diagnosis (17.7% vs 7.6%, P = 0.003), so routine slides may carry prognostic molecular signal. This is a retrospective association adjusted for age and stage but not grade, and the four tumours in h were chosen at opposite outcomes, so they are illustrations only."
+    "why": "Shows H&E-based virtual phenotyping in ccRCC: predicted CA9 and PAX8, TCGA validation, survival curves against UNI2-h, and metastasis rates.",
+    "reading": "Panels a\u2013b set up a predictor trained on frozen H&E embeddings from in-house ccRCC data and applied unchanged to TCGA; c\u2013e compare SIGMMA with UNI2-h on predicted CA9 (tumour vs normal kidney) and PAX8 (kidney vs lung cancer, with ROC curves). Panel f shows disease-specific survival split at median predicted PAX8, g the rate of distant metastasis at diagnosis by group (95% CI bars), and h two example slides per group with zoomed fields.",
+    "takeaway": "CA9 separates tumour from normal equally well with both models, but for PAX8 SIGMMA does better (AUROC 0.72 vs 0.63), and only its low-PAX8 group has worse survival (adjusted HR for high vs low 0.56, P = 0.0077; UNI2-h 0.86, P = 0.45) alongside more metastasis (17.7% vs 7.6%). The adjustment covers age and AJCC stage but not grade (the limitations paragraph says stage was not adjusted either, contradicting the results and caption), the four slides in h were chosen at opposite outcomes, and the authors say prospective validation is needed."
    }
   ]
  },
  {
   "relevance": "Partly",
-  "reason": "It is a method for linking patient data to a biomedical knowledge graph, with traceable evidence and ablation tests. It does not cover IBD, omics, histology or treatment-response prediction.",
-  "use": "Use it as a design pattern for an explainable layer: align baseline omics, lab and EHR features to a knowledge graph of drug relations, and run its deletion and shuffle controls to test whether explanations matter. Don't expect it to give a response predictor, because the tasks are contraindication and ICU mortality.",
-  "topic": "Multimodal patient knowledge graphs",
-  "gist": "MM-KG converts MIMIC-IV and ADNI records (EHR, labs, chest X-ray findings, MRI findings, genetics) into typed observation nodes. It links them to PrimeKG through explicit alignment edges and retrieves a small question-specific subgraph for an LLM or a GNN. On questions that need both patient evidence and a drug relation, each source alone is near chance. Together they give AUROC interactions of +0.194 (MIMIC, drug-controlled) and +0.299 (ADNI test), and deleting the answer-bearing edge removes the gain.",
+  "reason": "It offers a traceable design that links patient evidence to knowledge-graph relations and tests each link by ablation, which could carry over to explainable response prediction, but it uses ICU and Alzheimer's cohorts and has no IBD, omics or drug-response prediction.",
+  "use": "You could borrow the typed graph of patient observations aligned to knowledge-graph concepts, the query-conditioned retrieval, and the 2x2 factorial and edge-deletion tests. Use them to check whether an explainable model relies on the link between patient state and drug mechanism rather than on drug identity. The paper does not predict treatment response.",
+  "topic": "Multimodal patient knowledge graph",
+  "gist": "MM-KG turns multimodal patient data (EHR codes, labs, reports, chest X-ray findings, MRI findings) into typed, provenance-tagged observation nodes. It links them by explicit edges to UMLS/PrimeKG concepts, retrieves a small question-specific subgraph, and passes it to an LLM or a GNN. On MIMIC-IV and ADNI, patient evidence and KG relations were each near chance alone on join questions but strongly superadditive together, and deleting the answer-bearing edge removed the gain.",
   "points": [
-   "MIMIC join benchmark (n=3,200): balanced accuracy is 0.501 (A, neither source), 0.498 (B, patient only), 0.532 (C, KG only) and 0.651 (D, both). AUROC interaction is +0.209 on all items and +0.194 on the 1,895 drug-controlled items.",
-   "Five-candidate ranking on MIMIC: Hits@1 is 0.575 for MM-KG, against 0.444 for MindMap and 0.609 for an adapted GraphCare-BAT. GraphCare scores higher (0.645) with its patient side removed, and MM-KG leads it on the identity-hard items (0.582 vs 0.375).",
-   "Deleting the answer-bearing edge drops Hits@1 from 0.575 to 0.299. Shuffling packets gives 0.185 (chance is 0.200). On ADNI the same deletion drops AUROC from 0.860 to 0.714.",
-   "Static PrimeKG context adds nothing for ICU mortality (AUROC change +0.002 for the LLM, -0.002 for the GNN), and laboratory values drive the prediction. Query-conditioned retrieval reaches AUROC 0.731 with 1,206 tokens, against 0.712 with 8,157 tokens for vector RAG."
+   "Drug-controlled AUROC interaction (patient x KG): +0.194 on MIMIC (n=1,895) and +0.299 on the ADNI test set (n=70; 95% CI +0.065 to +0.532).",
+   "Five-candidate ranking (MIMIC, n=1,244): Hits@1 0.575 for MM-KG vs 0.293/0.304/0.278 for conditions A/B/C. Deleting the gold edge gives 0.299 and shuffling packets gives 0.185 (chance 0.200). MindMap scores 0.444.",
+   "Query-conditioned retrieval reaches AUROC 0.731 with 1,206 tokens vs 0.712 with 8,157 tokens for the best generic policy (6.8x fewer). Path recall is 99.7%.",
+   "Static PrimeKG context adds nothing for ICU mortality (delta AUROC +0.002 for the LLM, -0.002 for the GNN). The zero-shot LLM reaches 0.733 and the trained GNN 0.804."
   ],
   "datasets": [
    {
-    "name": "MIMIC-IV v3.1 + MIMIC-CXR-JPG v2.1.0 (MM-KG graph)",
-    "contents": "ICU/hospital EHR (diagnoses, prescriptions, procedures, labs) plus chest radiographs and radiology reports; image findings come from BiomedCLIP with CheXpert-calibrated thresholds",
-    "size": "51,844 patients, 219,720 admissions, 204,016 CXR studies; 28,582 ICU stays from 18,396 patients (2,306 in-hospital deaths)",
-    "role": "Graph construction; ICU mortality prediction; source of the benchmarks",
-    "access": "Credentialed (PhysioNet); the KGs cannot be redistributed but can be rebuilt from the source data"
+    "name": "MIMIC-IV v3.1 + MIMIC-CXR-JPG v2.1.0",
+    "contents": "ICU and hospital EHR (diagnoses, prescriptions, procedures, labs), chest radiographs and reports",
+    "size": "51,844 patients in the graph (219,720 admissions, 204,016 CXR studies); 28,582 ICU stays from 18,396 patients, with 2,306 in-hospital deaths",
+    "role": "Graph construction; join benchmark (3,200 items); five-candidate ranking (1,244 patients); retrieval test split (2,398 items, 1,079 patients); mortality and readmission prediction",
+    "access": "Public via credentialed access (PhysioNet); the derived graphs are not redistributable"
    },
    {
-    "name": "MIMIC patient-specific join benchmark (constructed)",
-    "contents": "Yes/no questions on drug contraindication or adverse effect linked to a condition that is visible only in labs or reports, in four families: contra-labs, contra-report, mechanism, drug-effect",
-    "size": "3,200 items (400 matched pairs x 4 families); 1,895 drug-controlled; split by patient into development 802 (360 patients) and test 2,398 (1,079 patients)",
-    "role": "Primary test of the 2x2 interaction; retrieval-policy evaluation on the held-out test split",
-    "access": "Code and benchmark to be released on acceptance; needs MIMIC access"
+    "name": "ADNI",
+    "contents": "Alzheimer's cohort: longitudinal MRI, medical history, cognition, genetics, biospecimens",
+    "size": "1,000 participants, 4,977 visits; 619 participants for prognosis; paired contraindication benchmark with 510 development, 114 validation and 70 test items",
+    "role": "Second cohort for the factorial test; prognosis and biomarker tasks",
+    "access": "On application to ADNI; derived graphs not redistributable"
    },
    {
-    "name": "MIMIC five-candidate ranking benchmark (constructed)",
-    "contents": "One ICU stay paired with five administered drugs, one of which has an answer-bearing PrimeKG path; decoys matched on frequency, degree, packet length and drug class",
-    "size": "1,244 test items (598 identity-hard); GraphCare was trained on 19,085 labeled pairs",
-    "role": "Comparison with MindMap and GraphCare; correspondence-disruption tests",
-    "access": "To be released on acceptance"
-   },
-   {
-    "name": "ADNI graph",
-    "contents": "Longitudinal MRI (FastSurfer regional findings against a normative model), medical history, cognition, genetics, biospecimens; linked to HPO and PrimeKG",
-    "size": "1,000 participants, 4,977 visits (284 cognitively normal, 202 AD, the rest MCI or memory-concern groups); 619 in the prognosis study",
-    "role": "Second cohort for graph construction and prognosis; static diagnosis splits of 800/100/100 patients",
-    "access": "Application-based (ADNI); graph not redistributable"
-   },
-   {
-    "name": "ADNI paired contraindication benchmark (constructed)",
-    "contents": "Whether a candidate drug has a PrimeKG contraindication relation to a condition in the participant's history; positives and negatives are paired across participants for the same drug with identical KG packets",
-    "size": "510 development items (265 participants), 114 validation (61 participants), 70 test (39 participants)",
-    "role": "Cross-cohort replication; the test set was scored once with Qwen3.5-9B",
-    "access": "To be released on acceptance; needs ADNI access"
-   },
-   {
-    "name": "PrimeKG (Chandak et al. 2023)",
-    "contents": "Biomedical knowledge graph of diseases, drugs, phenotypes, exposures, genes and anatomy",
-    "size": "The MIMIC graph reaches 560,800 nodes and 14,407,417 edges; PrimeKG has 17,080 disease, 15,311 effect/phenotype, 7,957 drug and 818 exposure nodes; 13,352 alignment edges",
-    "role": "Biomedical knowledge backbone",
+    "name": "PrimeKG",
+    "contents": "Biomedical knowledge graph of diseases, drugs, phenotypes and exposures",
+    "size": "MIMIC graph totals 560,800 nodes and 14,407,417 edges, joined by 13,352 alignment edges",
+    "role": "External knowledge backbone",
     "access": "Public"
    },
    {
-    "name": "Biomedical fact-checking set (constructed)",
-    "contents": "Balanced yes/no pharmacology questions in 8 relation families, built from a 47,100-patient / 183,950-admission cohort",
-    "size": "1,920 questions",
-    "role": "Tests whether complete KG edges help when the question concerns a relation directly",
+    "name": "MIMIC fact-checking set",
+    "contents": "Balanced yes/no pharmacology questions in 8 relation families, built from a 47,100-patient cohort",
+    "size": "1,920 questions (183,950 admissions)",
+    "role": "Tests whether complete KG edges help when a question is about a relation",
+    "access": "Not reported; code and benchmark promised on acceptance"
+   },
+   {
+    "name": "ADNI hop ladder",
+    "contents": "Drug-protein-disease path questions of 1 to 3 hops on full PrimeKG",
+    "size": "5 families x 100 items",
+    "role": "Stress test of static vs interactive graph access",
     "access": "Not reported"
+   },
+   {
+    "name": "CheXpert labels",
+    "contents": "Reference labels used to calibrate BiomedCLIP finding thresholds",
+    "size": "203,999 studies",
+    "role": "Calibration only",
+    "access": "Public"
    }
   ],
   "architecture": {
-   "overview": "MM-KG builds one typed graph with two disjoint layers. The instance layer holds provenance-linked patient observations. The ontology layer is PrimeKG. One aligns-to edge per observation connects them. The harmonizers and the aligner use fixed rules and frozen models, so nothing is trained end to end. A deterministic retriever assembles a per-question subgraph of the patient's observations plus candidate-conditioned PrimeKG relations. This subgraph is given to an LLM as text or to a heterogeneous GNN.",
+   "overview": "MM-KG is a typed graph made of an instance layer, an ontology layer (PrimeKG) and alignment edges. The instance and ontology node sets stay disjoint, so each alignment edge can be retrieved, traced or removed. Modality-specific harmonizers create typed observations, a route-prioritized aligner links them to concepts, and deterministic query-conditioned retrieval builds a small subgraph. An LLM reads that subgraph as text, or a heterogeneous GNN consumes it. Nothing is fused into a shared embedding.",
    "steps": [
     {
-     "name": "Modality harmonizers",
-     "detail": "Each source is converted into typed observation nodes with source pointer and timestamp. Codes use vocabulary lookup, labs use value-aware rules, and report text uses entity linking. CXR findings come from BiomedCLIP with CheXpert-calibrated thresholds. MRI findings come from FastSurfer regional volumes with |z|>2 against a normative model."
+     "name": "Harmonizers",
+     "detail": "Each modality has a fixed module: vocabulary lookup for codes, value-aware rules for labs, entity linking for report text, BiomedCLIP with CheXpert-calibrated thresholds for radiographs, and FastSurfer plus a normative model for MRI."
     },
     {
      "name": "Provenance graph",
-     "detail": "Each observation keeps the path patient -> event -> source record -> observation. Observations from different modalities stay separate even when they map to the same concept."
+     "detail": "Each observation sits under patient, event and source record, and keeps its source id and timestamp."
     },
     {
-     "name": "Route-prioritized ontology alignment",
-     "detail": "Candidate concepts are ranked by route: exact identifier, then synonym, then guarded parent, then blocklisted name match. At most one aligns-to edge is added per observation. Acceptance is rule-based, not thresholded."
+     "name": "Ontology alignment",
+     "detail": "Each observation gets at most one aligns-to edge, chosen by route priority: exact ID, then synonym, then guarded parent, then blocklisted name match. Acceptance is route-based rather than thresholded, and unmapped observations stay on the instance side."
     },
     {
      "name": "Query-conditioned retrieval",
-     "detail": "R_I returns the patient's observations under per-modality caps. R_O returns the complete PrimeKG relations, restricted to a per-question whitelist, for the candidate entities. Multi-hop templates apply the same operator at each hop."
+     "detail": "R_I returns the patient's observations under per-modality caps. R_O returns whitelisted PrimeKG relations of the entities in the question, with a relation whitelist at each hop. Set-membership questions get complete lists."
     },
     {
      "name": "Serialization",
-     "detail": "The subgraph is written as short natural-language statements under source headers, or as typed triples. The LLM scores P(yes)/(P(yes)+P(no)) on yes/no questions."
+     "detail": "The subgraph is rendered as prose statements under source headers, or as typed triples."
     },
     {
      "name": "Consumers",
-     "detail": "A zero-shot LLM (Qwen3.5-35B-A3B, Qwen3.5-9B, Qwen2.5-7B, Llama-3.1-8B) or a two-layer heterogeneous GraphSAGE trained for outcome prediction."
+     "detail": "A zero-shot LLM (Qwen3.5-35B-A3B, Qwen3.5-9B, Qwen2.5-7B, Llama-3.1-8B) scored by P(yes)/(P(yes)+P(no)), or a 2-layer heterogeneous GraphSAGE."
     },
     {
      "name": "Factorial and ablation evaluation",
-     "detail": "Four conditions: A (neither source), B (patient modalities), C (KG relations), D (both). Interaction = D - C - B + A. Controls delete, swap or shuffle the answer-bearing relation."
+     "detail": "Conditions A (record only), B (+patient modalities), C (+KG relations) and D (both) give the interaction I = [D-C] - [B-A]. Edge deletion, packet swap and shuffle serve as destructive controls."
     }
    ],
-   "training": "The harmonizers and aligner are not trained, and the LLM is zero-shot. Only the GraphSAGE consumer is trained, for ICU mortality and 30-day readmission. Baselines are MindMap-PrimeKG, GraphCare (BAT and GIN, adapted and trained on 19,085 pairs), vector RAG (SapBERT), full-context and typed one-hop retrieval at several token budgets, a direct PrimeKG lookup, and logistic regression. The main design is the 2x2 factorial with paired bootstrap CIs. Retrieval policies were selected on a development split of the MIMIC benchmark (802 items) and scored once on the held-out patient-disjoint test split (2,398 items). The ADNI test set was also scored once."
+   "training": "The LLM consumer is not trained; it is prompted zero-shot with temperature 0. Only the GraphSAGE consumer is trained, for ICU mortality and 30-day readmission. Baselines are MindMap-PrimeKG, GraphCare (GIN and BAT, adapted, trained on 19,085 labeled pairs), SapBERT vector RAG, full-context and typed one-hop retrieval at 2K to 32K token budgets, and a closed-book LLM. MIMIC uses a paired bootstrap (2,000 samples) and ADNI uses participant-clustered CIs. Retrieval policies were chosen on a development split, frozen, and scored once on a patient-disjoint test split. The 70-item ADNI test set was scored once."
   },
   "technical": [
    {
     "aspect": "Input and preprocessing",
-    "detail": "ICU cohort: first ICU stay per admission, at least 48 h survival required, and only the first 48 h of labs, meds and CXR used. History includes only earlier admissions. ICD-9/10 codes map to UMLS CUIs and then to MONDO/HPO (80.5% of disease diagnosis rows, UMLS 2026AA). Prescriptions map to DrugBank (91.1% of volume after removing 110 formulation strings). CXR finding thresholds were calibrated on 203,999 studies, and findings with AUROC below 0.70 were dropped."
+    "detail": "MIMIC ICU stays: first stay per admission, at least 48 h survival, labs, meds and radiographs from the first 48 h only, and history only from earlier admissions. Diagnoses map ICD-9/10 to UMLS CUI to MONDO/HPO (80.5% of disease rows). Prescriptions map to DrugBank (91.1% of volume). BiomedCLIP findings are kept only if CheXpert AUROC is at least 0.70. ADNI MRI: FastSurfer on 8,990 series; a normative model is fitted on cognitively normal baseline scans, and |z|>2 becomes a finding."
    },
    {
     "aspect": "LLM consumers",
-    "detail": "Qwen3.5-35B-A3B (4-bit GPTQ, vLLM) for MIMIC. Qwen3.5-9B (thinking off, bfloat16) for the ADNI test. Qwen2.5-7B-Instruct, Llama-3.1-8B, Qwen3-8B and Qwen3-32B-FP8 for sensitivity and retrieval studies. The score is the normalized first-token yes probability, with a 0.5 threshold for balanced accuracy."
+    "detail": "Qwen3.5-35B-A3B (4-bit GPTQ, vLLM) for MIMIC, and Qwen3.5-9B (bfloat16, thinking off) for the ADNI test. Qwen2.5-7B-Instruct, Llama-3.1-8B, Qwen3-8B and Qwen3-32B-FP8 are used as sensitivity checks. Decoding is temperature 0, one output token, top-20 log-probs, with a fixed yes/no system prompt."
    },
    {
     "aspect": "GNN consumer",
-    "detail": "Two-layer HeteroConv with a SAGEConv per edge type, sum aggregation, hidden size 32, dropout 0.5. Frozen features: SapBERT (patient concepts), PubMedBERT (PrimeKG nodes), Bio_ClinicalBERT (reports), BiomedCLIP (radiographs). Demographics and first-48 h labs are concatenated before a two-layer head. Adam, lr 3e-3, weight decay 1e-3, batch 512, up to 100 epochs, early stopping with patience 12, 5-seed ensemble. Parameter count not reported."
+    "detail": "2-layer HeteroConv with per-edge-type SAGEConv, sum aggregation, hidden size 32, dropout 0.5. Frozen features: SapBERT for patient concepts, PubMedBERT for PrimeKG nodes, Bio_ClinicalBERT for reports, BiomedCLIP for images. Demographics and first-48h labs are concatenated before a 2-layer head."
    },
    {
-    "aspect": "Retrieval",
-    "detail": "Relation whitelists per question family. Complete relation lists are used, because capping at 12 edges lowers balanced accuracy from 0.913 to 0.718 on set-membership questions. MM-KG uses a median of 1,206 input tokens against 8,157 for the best vector policy, with 99.7% gold-path recall (4 misses among 1,199 positives)."
+    "aspect": "GNN training",
+    "detail": "Adam, lr 3e-3, weight decay 1e-3, batch size 512, at most 100 epochs, early-stopping patience 12, 5-seed ensemble, fixed 20% patient-level stratified test split (5,676 stays). Hardware is not reported."
    },
    {
-    "aspect": "Evaluation protocol",
-    "detail": "MIMIC: 2,000 paired-item bootstrap samples. ADNI: participant-clustered CIs, with pair- and candidate-clustered sensitivity analyses. GNN: fixed 20% patient-level test split of 5,676 stays. ADNI prognosis: 5 seeds. Three shortcuts (KG-presence, length, near-synonym) were closed during benchmark construction. The ADNI test set was scored once, with 4 prespecified controls under Holm correction. The run-to-run noise floor is about \u00b10.004 AUROC."
+    "aspect": "Benchmark controls",
+    "detail": "Same-patient matched negatives; every negative has a non-empty KG list; rendered length matched (ratio 0.99-1.03); near-synonym leak filter (0-1% residual); drug-controlled subset of 1,895 items. Five-candidate decoys are matched on prescription frequency, graph degree, packet length and drug class. In ADNI, positives and negatives share the same candidate drug and identical packets."
    },
    {
-    "aspect": "Main metrics",
-    "detail": "AUROC, balanced accuracy, Hits@1, MRR, and the interaction I_M = M(D)-M(C)-M(B)+M(A). MIMIC all items: I = +0.122 balanced accuracy, +0.209 AUROC. ADNI test (Qwen3.5-9B): +0.214 balanced accuracy, +0.299 AUROC (95% CI [+0.065, +0.532], p=0.0135)."
+    "aspect": "Metrics and statistics",
+    "detail": "AUROC, balanced accuracy and Hits@1/MRR. Interaction is a difference-in-differences. Holm correction is used for destructive-control contrasts. The run-to-run noise floor is about 0.004 AUROC. The MIMIC join benchmark was originally built without a held-out split, and the paper states that its shortcut controls were tuned on the full bank. A patient-disjoint split (802 dev / 2,398 test) was added afterwards."
    },
    {
-    "aspect": "Robustness",
-    "detail": "The MIMIC AUROC interaction is +0.209 (Qwen3.5-35B prose), +0.220 (35B triples), +0.201 (9B prose), +0.153 (9B triples) and +0.092 (Llama-3.1-8B). It is +0.179 outside the drug-effect family. It is not significant when the condition is already readable in the codes (+0.040, n=146). Qwen2.5-7B is not significant on the ADNI test set."
+    "aspect": "Baselines",
+    "detail": "MindMap-PrimeKG; GraphCare-BAT/GIN adapted, including a patient-removed control; retrieval policies R0 to R5 (closed book, full admissible context, SapBERT vector RAG, typed one-hop, MM-KG, gold-path oracle) at 2K, 4K, 8K, 32K and matched-token budgets; flat vs graph models in ADNI."
    },
    {
     "aspect": "Code and licence",
-    "detail": "Construction, retrieval, benchmark and evaluation code are to be released on acceptance. Licence not reported. The graphs cannot be redistributed because of MIMIC-IV and ADNI data-use terms."
+    "detail": "Construction, retrieval, benchmark and evaluation code will be released upon acceptance. Licence is not reported. The KGs must be rebuilt from credentialed MIMIC-IV and ADNI data."
    }
   ],
   "sections": [
    {
-    "heading": "Patient evidence and knowledge are linked only through explicit edges",
-    "text": "The paper argues that clinical questions often need a link between a patient's observation and a general biomedical relation. For example, creatinine 4.3 mg/dL implies renal impairment, and a drug is contraindicated in renal impairment. In MIMIC-IV, 29.9% of 28,582 ICU stays (8,555) show a lab-evident organ state that is absent from coded diagnoses. In those stays the patient takes a drug that PrimeKG lists as contraindicated for that state. Prior multimodal models fuse modalities into vectors and lose the concept links. Knowledge-graph methods usually build the patient side only from codes or text. MM-KG keeps instance and ontology nodes disjoint and connects them with one aligns-to edge per observation, so every link can be retrieved, traced or deleted. Its claimed contributions are the typed graph construction, query-conditioned retrieval, and a factorial evaluation that fused representations cannot support.",
+    "heading": "Questions that need both patient evidence and a KG relation are undecidable from either alone",
+    "text": "The paper argues that many clinical questions depend on linking a patient's measurement to a general biomedical relation. Across 28,582 MIMIC-IV ICU stays, 29.9% (8,555) have a lab-evident organ state absent from coded diagnoses while receiving a drug PrimeKG lists as contraindicated for that state. Existing multimodal models fuse modalities and lose the link from observation to concept. Graph-RAG methods usually draw the patient side from codes or text only. MM-KG instead keeps patient observations and ontology concepts as disjoint node sets joined by explicit alignment edges, so the patient evidence, the KG relations and the alignment can each be traced or removed. Two graphs were built: MIMIC-IV with chest radiographs and reports (51,844 patients), and ADNI (1,000 participants, 4,977 visits).",
     "figures": [
-     1,
-     2
+     1
     ]
    },
    {
-    "heading": "Method: harmonize, align, retrieve, consume",
-    "text": "Each modality has its own harmonizer. Codes use vocabulary lookup, labs use value-aware rules, and reports use entity linking. Radiographs go through BiomedCLIP with CheXpert-calibrated thresholds, and brain MRIs through FastSurfer with normative z-scores (|z|>2 becomes a finding). Every observation keeps a source pointer and timestamp. The aligner tries routes in order (exact identifier, synonym, guarded parent, blocklisted name). For diagnoses, exact mappings cover 4,168 codes, synonyms add 3,565, parents add 2,238 and name matches add 266, giving 80.5% coverage of disease diagnosis rows. The MIMIC graph has 560,800 nodes, 14.4M edges and 13,352 alignment edges. Retrieval is deterministic and label-blind. It returns the patient's observations under caps plus the complete PrimeKG relation list for candidate entities, within a per-question relation whitelist. The result is serialized as text for an LLM or fed to a two-layer heterogeneous GraphSAGE.",
+    "heading": "Graph construction: typed observations, route-ordered alignment, deterministic retrieval",
+    "text": "Each modality has its own harmonizer. Codes use vocabulary lookup, labs use value-aware rules, reports use entity linking, radiographs use BiomedCLIP with CheXpert-calibrated thresholds (the default 0.5 threshold over-called some findings up to 21.8x), and MRI uses FastSurfer with a normative model. Observations keep provenance (source, id, time). The aligner adds at most one aligns-to edge per observation, ordered by exact ID, synonym, guarded parent, then blocklisted name, so deleting it detaches exactly one observation. Retrieval takes the patient's observations under fixed caps plus the whitelisted PrimeKG relations of the candidate entities, with no label access. A complete relation list is used, because 12-edge truncation dropped fact-check balanced accuracy from 0.913 to 0.718. The MIMIC graph has 560,800 nodes and 14.4M edges.",
     "figures": [
-     2
+     1
     ]
    },
    {
-    "heading": "Evidence and knowledge are superadditive on join questions",
-    "text": "The 2x2 design gives conventional record (A), plus patient modalities (B), plus KG relations (C), or both (D). On 3,200 MIMIC items, balanced accuracy is 0.501, 0.498, 0.532 and 0.651 for A to D, so additive effects would predict about 0.529 for D. The interaction is +0.122 balanced accuracy and +0.209 AUROC. It is positive in every family: contra-report +0.228, contra-labs +0.121, mechanism +0.118, drug-effect +0.463 (AUROC). It is +0.179 without drug-effect. Restricting to 1,895 items whose drug appears in both label classes brings A to AUROC 0.485 and leaves the interaction at +0.194. On the ADNI test set (n=70, Qwen3.5-9B) D reaches AUROC 0.86 and the interaction is +0.299 (CI [+0.065, +0.532]). With Qwen2.5-7B the test interaction is +0.107 and not significant. The interaction disappears (+0.040) when the condition is readable in the codes.",
+    "heading": "Patient evidence and KG relations are superadditive on join questions",
+    "text": "Four question families were built: contra-report, contra-labs, mechanism (two-hop) and drug-effect. There are 400 matched pairs per family (3,200 items), with same-patient negatives and length-matched KG lists. On MIMIC, patient modalities alone change balanced accuracy by -0.002 and KG alone by +0.031. Condition D rises by 0.150, an interaction of +0.122 balanced accuracy and +0.209 AUROC. Every family is positive, and the interaction stays +0.179 after excluding drug-effect. The drug-controlled subset (1,895 items) gives +0.194 with condition A at AUROC 0.485. On the 70-item ADNI test set, D reaches AUROC 0.860 against 0.55-0.57 for A, B and C, an interaction of +0.299 (95% CI 0.065 to 0.532). With Qwen2.5-7B the ADNI test interaction is +0.107 and not significant. The interaction disappears when the condition is already in the codes (+0.040, not significant).",
     "figures": [
-     3,
-     4
+     2,
+     3
     ]
    },
    {
-    "heading": "The gain depends on the correct alignment, not on extra text",
-    "text": "On five-candidate ranking (n=1,244, chance Hits@1 0.200), D reaches 0.575 against 0.293, 0.304 and 0.278 for A, B and C, an interaction of +0.287. MindMap-PrimeKG scores 0.444. An adapted GraphCare-BAT scores 0.609 overall but improves to 0.645 when its patient side is removed, so it ranks by drug properties. On the 598 identity-hard items MM-KG gets 0.582 against 0.375. Deleting the single answer-bearing edge gives Hits@1 0.299. A length-matched packet from another candidate gives 0.237, and shuffling packets gives 0.185. On ADNI, AUROC falls from 0.860 to 0.714 (edge removed), 0.548 (matched null), 0.531 (shuffled) and 0.558 (node names only). All four ADNI controls are below D after Holm correction. Lab values and report findings carry the MIMIC patient-side signal (-0.148 and -0.123 Hits@1 when removed), while imaging and codes do not. In ADNI, medical history carries it. On the ADNI validation set all 85 KG citations pointed to relations in the supplied packet, and the model never cited a removed edge.",
+    "heading": "The gain needs the correct alignment, not extra graph text",
+    "text": "Three disruptions were applied to condition D on five-candidate ranking (MIMIC, n=1,244 patients, chance 0.200). D reaches Hits@1 0.575 against 0.293, 0.304 and 0.278 for A, B and C. Removing the single answer-bearing edge gives 0.299, a matched wrong packet 0.237, and shuffled packets 0.185. On ADNI, removing the decisive edge lowers AUROC from 0.860 to 0.714, and node names without relations give 0.558. Removing labs or report findings lowers Hits@1 by 0.148 and 0.123, while imaging and codes have no measurable effect. Against MindMap (0.444), MM-KG leads by +0.131. Adapted GraphCare-BAT scores 0.609, but rises to 0.645 when the patient side is removed. On the 598 identity-hard items MM-KG scores 0.582 against 0.375. On ADNI, a direct PrimeKG lookup reaches AUROC 0.956 and MindMap 0.967, above MM-KG at 0.859.",
     "figures": [
+     4,
      5
     ]
    },
    {
-    "heading": "Query-conditioned retrieval is much cheaper than generic retrieval",
-    "text": "On the patient-disjoint MIMIC test split (2,398 items, 1,079 patients; policies frozen first), MM-KG reaches AUROC 0.731 with a median of 1,206 input tokens. SapBERT vector RAG reaches 0.712 with 8,157 tokens (6.8x more, p=0.01). Typed one-hop (32K), full context (32K) and MindMap-PrimeKG give 0.655, 0.650 and 0.686. Closed book gives 0.553, and the gold-path oracle gives 0.917. At MM-KG's token budget the generic policies recover the answer path for at most 26% of positives and score 0.526 to 0.638. MM-KG recovers the gold path for 99.7% of positives, against 72.6% for MindMap. On the drug-balanced subset the two leading policies tie (0.695 vs 0.693), so the consistent advantage is context size. Full context retrieves 98.2% of paths but loses 463 positives with the path present. On ADNI hop tests, static packets fall below closed book, and interactive querying drops to 0.670 and 0.590 balanced accuracy at two and three hops.",
+    "heading": "Query-conditioned retrieval is cheaper and recovers the path more reliably",
+    "text": "On a patient-disjoint MIMIC test split (2,398 items, 1,079 patients; 1,199 positives), 16 frozen retrieval policies were compared. MM-KG reached AUROC 0.731 [0.710, 0.750] with 1,206 median tokens and 99.7% gold-path recall. The best generic policy, SapBERT KG-only at 8K, reached 0.712 with 8,157 tokens; the gap is significant (Holm p=0.010). On the drug-balanced subset the two tie (0.695 vs 0.693), so the consistent gain is context efficiency. Other policies score 0.526-0.686. MindMap reaches 0.686 with 72.6% path recall. At MM-KG's token budget, generic policies recover the path for at most 26% of positives. The gold-path oracle reaches 0.917. The 32K full context retrieves 98.2% of paths but loses 463 positives where the path was present. The ADNI hop ladder shows static context falls below closed book, and interactive querying drops to 0.670 (2 hops) and 0.590 (3 hops).",
     "figures": [
      6
     ]
    },
    {
-    "heading": "KG context alone does not help ordinary outcome prediction",
-    "text": "For ICU mortality, the zero-shot LLM reaches AUROC 0.733 with the full MM-KG prompt (0.570 with demographics only). The trained GraphSAGE reaches 0.804 (laboratory-only model 0.778). Removing laboratory values costs 0.049 (LLM) and 0.085 (GNN). Removing PrimeKG changes AUROC by +0.002 (LLM) and -0.002 (GNN), within the \u00b10.004 noise floor. The GNN beats logistic regression on 30-day readmission (0.644 vs 0.548). Structured imaging findings exceed the radiologist's verbatim prose by +0.025 AUROC, but imaging adds no signal once labs and history are present for the LLM. In ADNI, graph-based diagnosis and prognosis did not beat flat baselines: a flat model given the same added columns reached macro-F1 0.738 against 0.692 for the concept-mapped graph condition, and graph-augmented prognosis reached 0.577/0.622 against 0.595/0.652 without the graph. PrimeKG edges do help direct relation questions, by +0.063 to +0.420 balanced accuracy across eight families. Complete lists are needed: a 12-edge cap lowers balanced accuracy to 0.718 from 0.913.",
-    "figures": []
-   },
-   {
-    "heading": "Audit of the knowledge graph and caveats the authors report",
-    "text": "The authors audited PrimeKG against prescribing behavior over 183,950 admissions. Indication edges are corroborated (mean log odds ratio +1.13 vs +0.08 for unlabeled pairs). Contraindication edges as a group are not avoided (+0.12). Split-half replication identifies 649 corroborated and 1,817 contradicted contraindications. One example is fondaparinux listed as contraindicated in heparin-induced thrombocytopenia. The model follows both kinds of edge equally (+0.104 vs +0.130), and the interaction is nearly identical on both subsets (+0.145 and +0.150). Traceability to an edge therefore does not establish clinical correctness. The MIMIC benchmark was tuned on the full item bank before the patient-disjoint split, so the held-out results are not an independent validation. The ADNI test set has only 70 items, and a deterministic PrimeKG lookup reaches AUROC 0.956 there, above MM-KG's 0.859. Some ADNI phenotype mappings (96 DKT-to-HPO rows) are unadjudicated.",
+    "heading": "Outcome prediction: patient data carries the signal; static KG context does not help",
+    "text": "When a question does not need the patient-relation link, the knowledge graph adds little. For ICU mortality (28,582 stays for the LLM; 5,676-stay test split for the GNN), the zero-shot LLM with the full MM-KG prompt reaches AUROC 0.733 against 0.570 for demographics alone. The trained GraphSAGE reaches 0.804 against 0.778 for labs only. Labs contribute most (-0.049 LLM, -0.085 GNN when removed). Removing PrimeKG changes AUROC by +0.002 (LLM) and -0.002 (GNN), both not significant. The GNN beats logistic regression on 30-day readmission (0.644 vs 0.548). In ADNI, graph models did not beat flat models on diagnosis (macro-F1 0.692 vs 0.738 for a flat model with the same columns) or prognosis, and a targeted APOE-relation addition did not improve amyloid or tau prediction. Where the question is about a relation itself, complete PrimeKG edges improve fact-checking by +0.063 to +0.420.",
     "figures": []
    }
   ],
   "application": {
-   "fit": "The paper is not about IBD, omics or treatment response. Its tasks are contraindication and relation-joining questions with knowledge-graph-defined answers, and ICU mortality. What carries over is the architecture: a typed graph in which patient features (expression signatures, labs, histology findings) connect to a drug, pathway and disease graph through removable alignment edges. It also offers a test for whether an explanation is real: delete or shuffle the supporting edge and see if the prediction falls. The KG-only and patient-only arms were uninformative on join questions, and static KG context did not help mortality, so a gain for response prediction is not guaranteed.",
+   "fit": "The paper does not predict treatment response, and it has no IBD data or omics. Its useful contribution is a method for a virtual patient engine that must explain a prediction: a typed patient-to-knowledge-graph layer with explicit alignment edges and factorial and edge-deletion tests of whether a model uses the patient-to-mechanism link. Its retrieval and LLM-reasoning setup suits questions like 'does this patient's molecular state match this drug's mechanism', but not direct outcome forecasting.",
    "steps": [
-    "Build a small IBD-specific ontology layer. Map baseline features (gene programs and pathway scores from transcriptomics, CRP, calprotectin and albumin, EHR concepts, histology findings) to concepts. Link them to a drug-target, pathway and IBD KG such as PrimeKG (public) plus IBD pathway resources, with one aligns-to edge per feature, provenance and a coverage report.",
-    "Define the prediction questions as candidate-conditioned queries (will drug X work for this patient). Retrieve the complete drug-target and pathway relations for X, restricted by a relation whitelist, plus the patient's aligned observations. Use the paper's rule of complete lists, not truncated ones.",
-    "Run the 2x2 factorial on baseline-to-response prediction with a held-out patient split. Use baseline omics and clinical data alone (A and B), drug-KG relations alone (C), and both (D). Compare D against a strong fused baseline such as gradient-boosted trees or a multimodal neural net on the same features, and compute the interaction and the drug-controlled version.",
-    "Run the edge-deletion, packet-swap and shuffle controls on the answer-bearing drug-mechanism edges, plus node-names-only. Count an explanation as faithful only if performance falls to the no-knowledge level. Log evidence certificates and citation checks for each prediction.",
-    "Try a trained heterogeneous GraphSAGE (the paper's setup: hidden size 32, dropout 0.5, 5-seed ensemble) on the patient graph with frozen omics and histology encoders. Compare it with an LLM reading serialized subgraphs. Keep cohort-disjoint validation, because the paper's ADNI graph models did not beat flat baselines."
+    "Build a small instance graph for IBD baseline data: transcriptomic pathway or cell-signature states, labs such as CRP and calprotectin, EHR items and histology findings, each as typed observations with provenance, aligned to a knowledge graph such as PrimeKG or a drug-target and pathway graph.",
+    "Reproduce the 2x2 design on your own response labels: A (clinical record), B (+patient omics and labs), C (+drug-mechanism KG relations), D (both). Compute the interaction on baseline-only response prediction (for example AUROC per drug class).",
+    "Run the destructive controls: delete the mechanism edge, swap or shuffle drug packets, and keep node names without relations. If D does not fall to the A level, the model is using drug identity or text, as the adapted GraphCare did.",
+    "Compare a trained heterogeneous GNN (2-layer GraphSAGE, hidden size 32) on the patient-plus-KG graph with a flat model using the same features. The ADNI results show graph models did not beat flat baselines, so a graph gain should not be assumed.",
+    "Use the evidence-certificate idea (patient observation to aligned concept to drug relation) as the explanation output, and check citations against the supplied graph as in the ADNI audit (85 of 85 citations in the packet).",
+    "Use post-treatment data for the selected patients to check whether the aligned mechanism edges track the molecular change after treatment."
    ],
-   "needs": "The MM-KG code is promised on acceptance and is not yet available (licence not reported). PrimeKG is public. You would need an omics-to-concept mapping for IBD features and drug-to-target links. You would also need GPU access for local 9B to 35B LLMs (the paper used vLLM) or a small GNN, and your own baseline and longitudinal data.",
-   "mismatch": "The labels here are KG-defined contraindication and relation facts, not observed drug response, so the interaction result may not carry over to noisy response labels. The patient features are mostly labs, report text and regional MRI findings. Bulk transcriptomics is not handled, and it would need a gene-to-pathway mapping with no validated route shown here. There is no IBD data, no histology model (only CXR through BiomedCLIP) and no drug-response outcome. Some KG edges are wrong, and the model follows bad edges as readily as good ones. The ADNI test set has 70 items, the MIMIC benchmark was tuned before its held-out split, and the graph GNN results on ADNI were null."
+   "needs": "You need a PrimeKG-type graph (public) and entity linking from your omics, lab and EHR features to it. You also need an LLM that can be served locally (the paper used Qwen3.5-9B and 35B-A3B with vLLM) and a GNN library. The paper's code is promised only on acceptance and is not yet available, so the graph builder, retrievers and benchmark would have to be re-implemented from the appendices (prompts are given in full in App. P). MIMIC-IV and ADNI need credentialed access if you want to reproduce the results.",
+   "mismatch": "The task is contraindication and adverse-effect lookup matched to patient state, not treatment-response prediction from baseline data. The labels come from PrimeKG or the cohort graph, so they are not clinical outcomes. The one genuine prediction task (ICU mortality) gained nothing from the KG. There is no transcriptomics, histology-slide or longitudinal-response modelling, and the patient signals are labs, report findings and MRI region z-scores. Imaging (H&E) and omics would need new harmonizers and alignment to pathway or cell-type concepts, and PrimeKG contraindication edges may be clinically wrong (App. G lists 1,817 relations contradicted by prescribing behaviour). ADNI test results rest on 70 items, and a direct PrimeKG lookup scored higher (0.956) than MM-KG (0.859) on the ADNI validation bank."
   },
-  "limitations": "The benchmarks are built from PrimeKG relations and the prompts were iteratively debugged for shortcuts, so the headline interactions measure whether a model can join a supplied edge to a patient finding rather than predict real clinical outcomes. The ADNI test set has 70 items and is not significant with Qwen2.5-7B. The model follows wrong KG edges as readily as right ones, and static KG context gave no gain on mortality or ADNI prognosis. The code is not yet released.",
+  "limitations": "The benchmark tasks are built from PrimeKG edges, so the LLM mostly has to recover an explicit patient-relation match (a direct lookup scores AUROC 0.956 on ADNI). The MIMIC join benchmark was tuned without a held-out split, and the ADNI test has only 70 items with a wide CI and a non-significant interaction for the second LLM. Static KG context gives no gain on real outcome prediction, graph models did not beat flat baselines in ADNI, PrimeKG edges can be clinically wrong, and code and licence are not yet released.",
   "key": "8CRMKY5B",
   "title": "Aligning Multimodal Patient Evidence with Biomedical Knowledge Graphs for Clinical LLMs",
   "authors": "Du, Khan, Zhang et al.",
@@ -1008,49 +1035,49 @@
     "n": 1,
     "file": "8CRMKY5B-1.png",
     "label": "Figure 2",
-    "why": "Workflow of MM-KG from raw multimodal records through harmonizers, UMLS/PrimeKG alignment and query-conditioned retrieval to an LLM or GNN.",
-    "reading": "This is the paper's Figure 2 (crop-1), a left-to-right pipeline with no data. Raw clinical history, imaging, medications and other modalities pass through harmonizers into typed observations, which are aligned via UMLS concepts to the PrimeKG biomedical graph. For a given clinical question, retrieval joins patient evidence (R_I) with knowledge-graph relations (R_O) into a subgraph that goes to an LLM or a GNN.",
-    "takeaway": "The key design choice is that patient nodes and knowledge nodes stay separate, joined by explicit alignment edges, so each source or link can be traced or removed and its contribution measured. Retrieval follows deterministic rules with no access to the label. The text adds that in these experiments the patient-side retrieval does not depend on the question; only the knowledge-graph side does."
+    "why": "The MM-KG pipeline from raw multimodal record to concept alignment, query-conditioned retrieval and LLM or GNN.",
+    "reading": "This is the paper's Figure 2, a pipeline read left to right: raw patient data (history, imaging, medications, cognition, genetics and so on) is turned into typed observations, then aligned through UMLS to PrimeKG concepts. A clinical question drives retrieval of patient evidence (R_I) and knowledge-graph relations (R_O), and the combined subgraph goes to an LLM or a GNN. Colours mainly separate the stages, and it is a schematic with no measured quantities.",
+    "takeaway": "The key design choice is that patient nodes and knowledge nodes stay separate, joined by explicit alignment edges, so each source or link can be traced or removed; the later experiments rely on this. Retrieval follows fixed rules with no access to labels, and the paper reports it recovers the answer path for 99.7% of positive items. In these experiments only the knowledge side actually depends on the question; the patient block does not."
    },
    {
     "n": 2,
     "file": "8CRMKY5B-2.png",
-    "label": "Figure 1",
-    "why": "Motivating example in which a creatinine value aligns to renal impairment and a drug contraindication edge, against prior approaches with no explicit link.",
-    "reading": "This is the paper's Figure 1 (crop-2), a schematic motivating example. The left box shows prior approaches with no explicit link between patient data and a biomedical graph. The right box shows MM-KG linking a creatinine of 4.3 mg/dL (ALIGNS_TO) to renal impairment, which has a CONTRAINDICATED_WITH edge to ibuprofen, and passing that subgraph to an LLM.",
-    "takeaway": "Answering whether the drug is contraindicated needs both the patient's measurement and the drug relation. The headline numbers, +0.194 AUROC (MIMIC, drug-controlled) and +0.299 (ADNI), are interaction effects: the gain from supplying both sources beyond the sum of the gains from each alone. They are not total AUROC improvements over a baseline."
+    "label": "Table 2",
+    "why": "The 2x2 factorial results (A to D) and interactions for the MIMIC families and the ADNI test and validation sets.",
+    "reading": "This is the paper's Table 2, with balanced accuracy (chance 0.500) and AUROC in parentheses. A is the conventional record, B adds patient modalities, C adds PrimeKG relation lists and D adds both; Interaction is (D \u2212 C) \u2212 (B \u2212 A), so a positive value means the two help more together than their separate gains add up to. Rows are the four MIMIC question families, their pooled result, and two language models on the ADNI test and validation sets.",
+    "takeaway": "Pooled over 3,200 MIMIC items, A, B and C stay near chance (0.501, 0.498, 0.532) while D reaches 0.651, an interaction of +0.122 in balanced accuracy and +0.209 in AUROC. On the 70-item ADNI test set with Qwen3.5-9B, D reaches 0.786 (AUROC 0.86), with an AUROC interaction of +0.299. The large drug-effect AUROC interaction (+0.463) should be read with care, since its A and B baselines are well below chance (0.37 and 0.31)."
    },
    {
     "n": 3,
     "file": "8CRMKY5B-3.png",
-    "label": "Table 2",
-    "why": "The 2x2 factorial results (A to D, interaction) for all MIMIC families and for the ADNI test and validation sets.",
-    "reading": "This is the paper's Table 2 (crop-3), a 2\u00d72 factorial: A is the conventional record, B adds patient modalities, C adds knowledge-graph lists, and D adds both. Cells give balanced accuracy (chance 0.500) with AUROC in parentheses, and the last column is the interaction D \u2212 C \u2212 B + A. The top block is MIMIC by question family and pooled; the lower blocks are the ADNI test and validation sets with two Qwen models.",
-    "takeaway": "On pooled MIMIC, A, B and C sit near chance (0.501, 0.498, 0.532) while D reaches 0.651, an interaction of +0.122 in balanced accuracy and +0.209 in AUROC. The ADNI test set with Qwen3.5-9B goes from about 0.50\u20130.57 to 0.786 in D (AUROC interaction +0.299), and the smaller Qwen2.5-7B shows weaker effects (+0.107 on test). So the two sources are useful mainly in combination on these purpose-built questions, although absolute accuracy in D remains moderate on MIMIC."
+    "label": "Figure 3",
+    "why": "Forest plot of the AUROC interaction across families, controls, language models and cohorts.",
+    "reading": "This is the paper's Figure 3, a forest plot of the AUROC interaction with 95% CIs; the dashed line at zero means no interaction and n is the item count. Blue circles are MIMIC, purple squares are ADNI, green diamonds are the headline estimates, and hollow markers are not significant. Row groups cover controls, question families, language model and knowledge rendering, and the ADNI cohort.",
+    "takeaway": "The drug-controlled MIMIC estimate is +0.194 and the ADNI test estimate is +0.299, with a much wider interval (95% CI +0.065 to +0.532) because n=70. The effect falls to +0.040 (not significant, n=146) when the condition is already readable in diagnosis codes, consistent with it depending on evidence that codes miss. The ADNI test result with Qwen2.5-7B (+0.107) is also not significant, and Llama-3.1-8B gives a smaller effect (+0.092) than the Qwen3.5 runs."
    },
    {
     "n": 4,
     "file": "8CRMKY5B-4.png",
-    "label": "Figure 3",
-    "why": "Forest plot of the AUROC interaction across families, controls, language models and cohorts.",
-    "reading": "This is the paper's Figure 3 (crop-4), a forest plot of the AUROC interaction with 95% confidence intervals; the dashed line at zero means no superadditivity and n is the item count. Rows are grouped into primary analysis and controls, question families, language models and graph renderings, and ADNI. Circles are MIMIC, squares ADNI, green diamonds the headline estimates, and hollow markers are not significant.",
-    "takeaway": "The interaction is positive in nearly all settings: +0.194 drug-controlled on MIMIC and +0.299 on the ADNI test set, with drug-effect the largest family at about +0.46 and Llama-3.1-8B lower at about +0.09. The two non-significant rows are conditions already readable in diagnosis codes (n=146), consistent with the effect needing evidence the codes lack, and the ADNI test set with Qwen2.5-7B (n=70). The ADNI intervals are wide (headline [+0.065, +0.532]), so the size of the effect there is much less certain than on MIMIC."
+    "label": "Table 3",
+    "why": "Comparison with MindMap and adapted GraphCare on five-candidate ranking, including the identity-hard subset.",
+    "reading": "This is the paper's Table 3: each MIMIC item ranks five administered drugs, one with an answer-bearing PrimeKG path (chance Hits@1 0.2). Columns give Hits@1 and MRR on all 1,244 patients, and Hits@1 on the 598 \"identity-hard\" items that a prior using only the candidate drug gets wrong. Bold marks the best method and underline the second; the italic row is GraphCare with its patient input removed, a control.",
+    "takeaway": "On the identity-hard items MM-KG scores 0.582, against 0.448 for MindMap and 0.375 for adapted GraphCare. On the full set, GraphCare's 0.609 is not significantly different from MM-KG's 0.575, and it rises to 0.645 without patient data, which is significantly above MM-KG. This suggests GraphCare ranks largely by properties of the drug, and that MM-KG's advantage is specific to cases that require looking at the patient."
    },
    {
     "n": 5,
     "file": "8CRMKY5B-5.png",
     "label": "Table 4",
-    "why": "Correspondence-disruption results (edge deletion, matched packet, shuffle, node names only) for MIMIC Hits@1 and ADNI AUROC.",
-    "reading": "This is the paper's Table 4 (crop-5), which keeps condition D but damages the link between patient and knowledge: removing the answer-bearing edge, substituting a matched control packet, shuffling packets, or keeping node names without relations. A packet is the set of relations retrieved for one candidate drug. MIMIC is scored by Hits@1 in five-drug ranking (chance 0.200), ADNI by AUROC (chance 0.500), with the no-knowledge condition A for reference.",
-    "takeaway": "On MIMIC, deleting one edge drops Hits@1 from 0.575 to 0.299, about the no-knowledge 0.293, and shuffling gives 0.185. On ADNI, wrong or relation-free packets fall to 0.531\u20130.558, roughly no-knowledge level, but deleting the decisive edge only lowers AUROC from 0.860 to 0.714, still well above 0.558. The benefit therefore depends on the correct relations rather than extra graph text, though on ADNI not solely on that single edge."
+    "why": "Edge deletion, packet swap and shuffle controls returning performance to the no-knowledge level.",
+    "reading": "This is the paper's Table 4, which deliberately breaks condition D: MIMIC is scored by five-candidate Hits@1 and ADNI test by AUROC. Rows remove the one answer-bearing edge, substitute a control packet (another candidate's on MIMIC, a degree- and relation-matched null on ADNI), shuffle packets, or keep node names without relations. The bottom rows give the no-knowledge condition A and chance for reference.",
+    "takeaway": "On MIMIC, deleting one edge drops Hits@1 from 0.575 to 0.299, essentially the no-knowledge 0.293, while wrong or shuffled packets go lower (0.237, 0.185), so the benefit needs the correct relation and not just extra graph text. On ADNI, wrong, shuffled and name-only inputs (0.531 to 0.558) are at or near the no-knowledge 0.558. Edge removal there only partly lowers AUROC, from 0.860 to 0.714, so it does not return to baseline."
    },
    {
     "n": 6,
     "file": "8CRMKY5B-6.png",
     "label": "Figure 4",
-    "why": "Held-out AUROC against median input tokens for the retrieval policies, showing MM-KG at 0.731 with 1,206 tokens.",
-    "reading": "This is the paper's Figure 4 (crop-6), plotting test AUROC (95% CI) against median input tokens, on a log scale after the axis break, for retrieval policies on the MIMIC split; up and to the left is better. Marker shape and colour give the policy, faint lines connect full-context and typed one-hop results across token budgets, and the gold-path oracle is a reference that is given the answer path.",
-    "takeaway": "MM-KG reaches 0.731 with 1,206 tokens, against 0.712 for the best vector RAG at 8,157 tokens (6.8\u00d7 more), and full 32K context manages only 0.650 despite 98% path recall. The oracle's 0.917 at 660 tokens shows substantial room to improve. On the drug-balanced subset MM-KG and vector RAG tie (0.695 vs 0.693), so the consistent advantage is context efficiency; the split was also made retrospectively from a benchmark designed using all items."
+    "why": "Held-out AUROC against median input tokens for retrieval policies, with MM-KG at 0.731 and 1,206 tokens.",
+    "reading": "This is the paper's Figure 4: held-out MIMIC AUROC with 95% CI (y) against median input tokens (x, log scale after the axis break), so up and to the left is better. Marker shapes and colours denote retrieval policies, lines connect full-context and typed one-hop retrieval across token budgets, and the gold-path oracle is a non-deployable reference given the answer path.",
+    "takeaway": "MM-KG reaches 0.731 at 1,206 tokens, against 0.712 at 8,157 tokens (6.8\u00d7 more) for the best vector retrieval, and full context with 98% path recall at about 32K tokens gets only 0.650. The oracle's 0.917 shows considerable room to improve. On the drug-balanced subset the top two tie (0.695 vs 0.693), so the consistent gain is context efficiency; the test split was also carved out retrospectively from an already designed benchmark."
    }
   ]
  }
